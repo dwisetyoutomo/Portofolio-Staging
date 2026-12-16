@@ -438,6 +438,36 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==68
           print('RC3: five scene heroes, warm botanical artwork, impact comparison, contact layout, motion and filtering; original links, media, CV and IDs preserved.')
           PYTHON
+      - name: V3.14 RC4 - studio portrait with preserved original foreground
+        run: |
+          set -euo pipefail
+          echo '7347e08fb5b22c67f849ec18b2ff80d80628528fa8be83148854ee41a452fd11  RC4_Profile_Studio.webp' | sha256sum --check --strict
+          cp RC4_Profile_Studio.webp _site/assets/profile-dwi-studio-rc4.webp
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from hashlib import sha256
+          from html.parser import HTMLParser
+          root = Path('_site')
+          original = root / 'assets/profile-dwi.webp'
+          new = root / 'assets/profile-dwi-studio-rc4.webp'
+          assert original.is_file() and new.is_file()
+          preserved = {p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html' and p!=new}
+          assert len(preserved)==63
+          pages = sorted(root.glob('*.html'))
+          assert len(pages)==5
+          for p in pages:
+              html=p.read_text(encoding='utf-8')
+              assert html.count('3.14-rc3-staging')==1
+              html=html.replace('3.14-rc3-staging','3.14-rc4-staging')
+              if p.name in ('index.html','resume.html','contact.html'):
+                  assert html.count('src="assets/profile-dwi.webp"')==1, p
+                  html=html.replace('src="assets/profile-dwi.webp"','src="assets/profile-dwi-studio-rc4.webp"')
+              assert 'noindex,nofollow' in html
+              p.write_text(html,encoding='utf-8')
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('RC4: new profile photo in 3 pages; original portrait, CV, media, styles and JavaScript unchanged.')
+          PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
