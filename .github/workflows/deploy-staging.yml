@@ -468,6 +468,90 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('RC4: new profile photo in 3 pages; original portrait, CV, media, styles and JavaScript unchanged.')
           PYTHON
+      - name: V3.14 RC5 - concise STAR case studies and natural language
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from hashlib import sha256
+          from html.parser import HTMLParser
+          from collections import Counter
+          import re
+          root=Path('_site')
+          p=root/'case-studies.html'
+          before=p.read_text(encoding='utf-8')
+          html=before
+          configs={
+          'cahaya':('Penataan produksi konten','Konten TikTok terlalu berfokus pada hard selling; photoshoot jarang.','Mengatur produksi dan koordinasi 6 anggota tim untuk tiga brand.','Menyusun pilar dan kalender konten, briefing serta pelatihan tim.','Frekuensi photoshoot berdasarkan keterangan kandidat; 52 slot kalender adalah rencana, bukan output selesai.',[0],'<div><strong>3 bulan → 2 minggu</strong><span>Interval photoshoot</span><small>Keterangan kandidat</small></div>'),
+          'silindo':('Produksi kreatif & dokumentasi','Kebutuhan materi kreatif dan dokumentasi acara.','Menghasilkan materi kreatif selama periode freelance.','Memadukan editing dan AI; untuk URINDO, melanjutkan materi tim sebelumnya.','60 output individu berdasarkan konfirmasi kandidat; performa publikasi belum tersedia.',[0,2],''),
+          'nuansa':('Pengembangan penjualan online','Bisnis percetakan membutuhkan kanal penjualan online.','Mengembangkan toko Shopee dan mendukung operasional produksi.','Mengoptimalkan katalog, desain, strategi penjualan dan Shopee Ads.','ROAS dan omzet berdasarkan keterangan kandidat; belum diverifikasi independen. Omzet bukan seluruhnya hasil iklan.',[2,0],''),
+          'jc-sticker':('Pengelolaan operasional & e-commerce','Bisnis mengembangkan penjualan dari offline ke online.','Mengoordinasikan alur order, desain, produksi dan 10 anggota tim.','Membangun kanal Facebook, Shopee dan Tokopedia serta mengelola Meta Ads.','Volume pesanan berdasarkan keterangan kandidat; omzet historis bukan atribusi iklan.',[3,2],'')
+          }
+          for id,(title,situation,task,action,note,indices,extra) in configs.items():
+              pattern=r'(<article class="business-case" id="'+id+r'">)(.*?)(</article>)'
+              m=re.search(pattern,html,re.S)
+              assert m,id
+              body=m.group(2)
+              core=re.fullmatch(r'(<h3>.*?</h3><p class="experience-role">.*?</p>)(<p><b>Hasil:</b>.*?</p>)<div class="key-results">(.*?)</div>(<p class="impact-context">.*?</p>)<details class="business-detail"><summary>.*?</summary>(.*?)</details>(.*)',body,re.S)
+              assert core,id
+              header,result,metrics,evidence,detail,tail=core.groups()
+              cards=re.findall(r'<div><strong>.*?</div>',metrics,re.S)
+              assert len(cards)==(3 if id=='silindo' else 4),id
+              primary=extra+''.join(cards[i] for i in indices)
+              secondary=''.join(c for i,c in enumerate(cards) if i not in indices)
+              assert len(re.findall(r'<strong>',primary))==2
+              star='<p class="star-topic">'+title+'</p><div class="star-outcomes key-results">'+primary+'</div><p class="star-evidence">'+note+'</p><div class="star-steps"><p><b>Situasi</b> '+situation+'</p><p><b>Tugas</b> '+task+'</p><p><b>Tindakan</b> '+action+'</p></div>'
+              disclosure='<details class="business-detail"><summary>Rincian hasil, kontribusi &amp; bukti</summary>'+result+detail+'<div class="key-results">'+secondary+'</div>'+evidence+'</details>'
+              # Keep the AICoPS anchor and team results visible; place its original evidence image and full context inside disclosure.
+              if id=='silindo':
+                  sub=re.search(r'(<div id="aicops-content-plan">)(<h4>.*?</h4>)(<p class="experience-role">.*?</p>)(.*?)(<p><b>Hasil:</b>.*?</p>)(<a href="assets/evidence-aicops.webp".*?</a><p class="impact-context">.*?</p>)(</div>)',tail,re.S)
+                  assert sub
+                  start,heading,period,context,teamresult,proof,end=sub.groups()
+                  newsub=start+heading+period+teamresult+'<details class="business-detail"><summary>Rincian kalender dan bukti AICoPS</summary>'+context+proof+'</details>'+end
+                  tail=tail[:sub.start()]+newsub+tail[sub.end():]
+              html=html[:m.start()]+m.group(1)+header+star+disclosure+tail+m.group(3)+html[m.end():]
+          html=html.replace('Kontribusi terukur, evaluasi kinerja, dan sistem manajemen kreatif.','Empat contoh pengelolaan tim, pemasaran dan operasional, dengan hasil serta sumber data.')
+          html=html.replace('Masalah, tindakan, hasil, dan bukti.','Hasil utama terlebih dahulu. Buka rincian untuk melihat konteks dan bukti.')
+          css="""<style>
+          .ui-rc3 .business-case .star-topic{font-size:13px;font-weight:700;color:#775126;margin:12px 0 5px}
+          .ui-rc3 .business-case .star-outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+          .ui-rc3 .business-case .star-outcomes>div{min-width:0}
+          .ui-rc3 .business-case .star-outcomes>div>strong{font-size:clamp(19px,3vw,32px);line-height:1.2}
+          .ui-rc3 .star-evidence{font-size:12px;color:#4b5960;line-height:1.55;margin:8px 0 16px}
+          .ui-rc3 .star-steps{display:grid;gap:8px;margin:12px 0 18px}
+          .ui-rc3 .star-steps p{display:grid;grid-template-columns:82px minmax(0,1fr);gap:12px;margin:0;padding:10px 12px;background:#fffdf8;border:1px solid #e5dbce;border-radius:11px;line-height:1.5;font-size:14px}
+          .ui-rc3 .star-steps b{color:#263f43}
+          .ui-rc3 .business-case .business-detail{margin-top:12px}
+          .ui-rc3 #aicops-content-plan{margin-top:22px}
+          @media(max-width:480px){.ui-rc3 .star-steps p{grid-template-columns:1fr;gap:3px;font-size:13px}.ui-rc3 .business-case .star-outcomes>div{padding:10px!important}}
+          </style>"""
+          assert html.count('</head>')==1
+          html=html.replace('</head>',css+'</head>')
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs=[]
+                  self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  for k,v in attrs:
+                      if k in ('href','src','poster','data-video','data-case'): self.refs.append((tag,k,v))
+                      if k=='id':self.ids.append(v)
+          a,b=Audit(),Audit()
+          a.feed(before);b.feed(html)
+          assert Counter(a.refs)==Counter(b.refs)
+          assert Counter(a.ids)==Counter(b.ids)
+          for marker in ['17 Agustus–17 November 2026','8 Juli–13 Agustus 2026','November 2024–November 2025','Mei 2014–Maret 2024','1,56%','0,52%','≥0,8%','39 entri tim; 23 Posted, 2 Editing, 1 Schedule, 13 tanpa status','Performa publikasi belum tersedia','Omzet tidak seluruhnya diatribusikan ke iklan','15 prioritas utama','5 kerangka']:
+              assert marker in before and marker in html,marker
+          assert html.count('class="star-steps"')==4
+          assert html.count('class="star-outcomes key-results"')==4
+          preserved={f:sha256(f.read_bytes()).hexdigest() for f in root.rglob('*') if f.is_file() and f!=p}
+          assert len(preserved)==68
+          assert html.count('3.14-rc4-staging')==1
+          html=html.replace('3.14-rc4-staging','3.14-rc5-staging')
+          p.write_text(html,encoding='utf-8')
+          assert all(sha256(f.read_bytes()).hexdigest()==h for f,h in preserved.items())
+          print('RC5 STAR: 4 cases with 2 lead metrics each; original evidence, links, dates, CV and 68 other files preserved.')
+          PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
