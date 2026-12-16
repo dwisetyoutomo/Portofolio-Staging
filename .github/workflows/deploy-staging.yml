@@ -111,38 +111,49 @@ jobs:
           p.write_text(html,encoding='utf-8')
           assert Path('_site/downloads/Dwi_Setyo_Utomo_Resume.pdf').is_file()
           PYTHON
-      - name: Apply verified RC1.3 Resume and four CV replacements
+      - name: Apply RC1.4 unified editorial resume and remove specialist CVs from published staging
         run: |
           set -euo pipefail
-          echo '0f1ce59a85a82b574a044cfd4c8ce7e4a006148a39f2d8a715b52cfcb703e1ea  Portfolio_V3.13_RC1.3_Resume_Patch.zip' | sha256sum --check --strict
+          echo '7198bc31f516d13cb1e89ea8b837ce170c328093a7c0035b7534de1efb194b90  Portfolio_V3.13_RC1.4_Universal_Patch.zip' | sha256sum --check --strict
           python3 - <<'PYTHON'
           from pathlib import Path
           from zipfile import ZipFile
+          from html.parser import HTMLParser
           root = Path('_site')
-          expected = {
-              'resume.html',
-              'downloads/Dwi_Setyo_Utomo_Resume.pdf',
-              'downloads/Dwi_Setyo_Utomo_CV_Content_Creative_Leadership.pdf',
-              'downloads/Dwi_Setyo_Utomo_CV_Digital_Marketing_Ecommerce.pdf',
-              'downloads/Dwi_Setyo_Utomo_CV_AI_Content_Multimedia.pdf',
-          }
-          with ZipFile('Portfolio_V3.13_RC1.3_Resume_Patch.zip') as z:
+          expected = {'resume.html','contact.html','downloads/Dwi_Setyo_Utomo_Resume.pdf'}
+          with ZipFile('Portfolio_V3.13_RC1.4_Universal_Patch.zip') as z:
               assert z.testzip() is None
-              assert len(z.namelist()) == len(expected)
-              assert set(z.namelist()) == expected
+              assert len(z.namelist()) == len(expected) and set(z.namelist()) == expected
               for name in expected:
                   p = root / name
                   assert p.is_file()
                   p.write_bytes(z.read(name))
-          p = root / 'resume.html'
-          html = p.read_text(encoding='utf-8')
-          html = html.replace('content="index,follow" name="robots"', 'content="noindex,nofollow" name="robots"')
-          html = html.replace('https://dwisetyoutomo.github.io/Portofolio/','https://dwisetyoutomo.github.io/Portofolio-Staging/')
-          html = html.replace('3.13-rc1.3-review','3.13-rc1.3-staging')
-          assert 'content="noindex,nofollow" name="robots"' in html
-          assert 'resume-rc13' in html
-          p.write_text(html,encoding='utf-8')
-          assert sum(p.is_file() for p in root.rglob('*')) == 64
+          for name in ['resume.html','contact.html']:
+              p = root / name
+              html = p.read_text(encoding='utf-8')
+              html = html.replace('content="index,follow" name="robots"','content="noindex,nofollow" name="robots"')
+              html = html.replace('https://dwisetyoutomo.github.io/Portofolio/','https://dwisetyoutomo.github.io/Portofolio-Staging/')
+              html = html.replace('3.13-rc1.4-review','3.13-rc1.4-staging')
+              assert 'content="noindex,nofollow" name="robots"' in html
+              p.write_text(html,encoding='utf-8')
+          assert 'resume-rc14' in (root/'resume.html').read_text(encoding='utf-8')
+          for name in ['Content_Creative_Leadership','Digital_Marketing_Ecommerce','AI_Content_Multimedia']:
+              (root/'downloads'/('Dwi_Setyo_Utomo_CV_'+name+'.pdf')).unlink()
+          class DownloadCheck(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.links = []
+              def handle_starttag(self, tag, attrs):
+                  href = dict(attrs).get('href','')
+                  if tag == 'a' and href.startswith('downloads/'):
+                      self.links.append(href)
+          links = []
+          for p in root.glob('*.html'):
+              parser = DownloadCheck()
+              parser.feed(p.read_text(encoding='utf-8'))
+              links.extend((p.name, href) for href in parser.links)
+          assert links == [('resume.html','downloads/Dwi_Setyo_Utomo_Resume.pdf')]
+          assert sum(p.is_file() for p in root.rglob('*')) == 61
           PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
