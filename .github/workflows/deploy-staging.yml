@@ -1,0 +1,63 @@
+# Staging only; never deploy to the production repository.
+name: Preview Portfolio V3.13 RC1
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-staging
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'dwisetyoutomo/Portofolio-Staging' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify RC1 archives and assemble staging site
+        run: |
+          set -euo pipefail
+          echo '422a331e4f2f5a338040ef87bb54fa4764159afefbde19d68006fbd5a3fafafd  Portfolio_V3.13_RC1_Core.zip' | sha256sum --check --strict
+          echo '5b360a56d5fc6ac10ffcfb370f3f2fbf579e6ca2fc6dd5fe8388c937b97867a6  Portfolio_V3.13_RC1_URINDO.zip' | sha256sum --check --strict
+          python3 - <<'PYTHON'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          root = Path('_site')
+          root.mkdir(exist_ok=False)
+          seen = set()
+          for package in ['Portfolio_V3.13_RC1_Core.zip','Portfolio_V3.13_RC1_URINDO.zip']:
+              with ZipFile(package) as z:
+                  assert z.testzip() is None
+                  for member in z.infolist():
+                      if member.is_dir():
+                          continue
+                      path = PurePosixPath(member.filename)
+                      assert not path.is_absolute() and '..' not in path.parts and member.filename not in seen
+                      seen.add(member.filename)
+                      z.extract(member,root)
+          assert len(seen) == 64
+          assert sum(p.is_file() for p in root.rglob('*')) == 64
+          for name in ['index.html','work.html','resume.html','case-studies.html','contact.html']:
+              p = root / name
+              html = p.read_text(encoding='utf-8')
+              html = html.replace('content="index,follow" name="robots"', 'content="noindex,nofollow" name="robots"')
+              html = html.replace('https://dwisetyoutomo.github.io/Portofolio/','https://dwisetyoutomo.github.io/Portofolio-Staging/')
+              p.write_text(html,encoding='utf-8')
+          PYTHON
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy staging preview
+        id: deployment
+        uses: actions/deploy-pages@v4
