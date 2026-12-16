@@ -90,6 +90,27 @@ jobs:
           html = html.replace('content="3.13-rc1-review" name="portfolio-version"','content="3.13-rc1.1-staging" name="portfolio-version"')
           p.write_text(html,encoding='utf-8')
           PYTHON
+      - name: Apply RC1.2 resume navigation refinement
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          p = Path('_site/index.html')
+          html = p.read_text(encoding='utf-8')
+          before = '<a class="btn primary" download="" href="downloads/Dwi_Setyo_Utomo_Resume.pdf">Unduh Resume ↓</a>'
+          after = '<a class="btn primary" href="resume.html">Lihat Resume ↗</a>'
+          assert html.count(before) == 1
+          html = html.replace(before, after)
+          html = html.replace('3.13-rc1.1-staging','3.13-rc1.2-staging')
+          p.write_text(html,encoding='utf-8')
+          p = Path('_site/resume.html')
+          html = p.read_text(encoding='utf-8')
+          assert html.count('Unduh resume PDF ↓') == 1
+          html = html.replace('Unduh resume PDF ↓','Unduh CV ↓')
+          html = html.replace('3.13-rc1-review','3.13-rc1.2-staging')
+          p.write_text(html,encoding='utf-8')
+          assert Path('_site/downloads/Dwi_Setyo_Utomo_Resume.pdf').is_file()
+          PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
