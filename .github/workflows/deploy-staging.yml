@@ -272,6 +272,48 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*')) == 63
           print('RC1.6 static acceptance checks passed: 5 pages, 63 files, one CV.')
           PYTHON
+      - name: V3.14 RC1 - HR positioning and homepage first impression
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from hashlib import sha256
+          root = Path('_site')
+          p = root / 'index.html'
+          before = p.read_text(encoding='utf-8')
+          html = before
+          changes = [["<title>Dwi Setyo Utomo — Strategi Konten, Pemasaran Digital &amp; Kepemimpinan Kreatif</title>","<title>Dwi Setyo Utomo — Manajemen, Operasional Bisnis &amp; Pemasaran Digital</title>",1],["Dwi Setyo Utomo: pengalaman 10+ tahun lintas fungsi, koordinasi tim, strategi konten, pemasaran digital, e-commerce dan produksi kreatif berbantuan AI.","Dwi Setyo Utomo: pengalaman 10+ tahun lintas fungsi dalam bisnis, e-commerce, koordinasi tim dan pemasaran digital, didukung teknologi dan produksi kreatif.",3],["<p class=\"roleline\">Strategi Konten · Pemasaran Digital · Kepemimpinan Kreatif</p>","<p class=\"roleline\">Manajemen · Operasional Bisnis · Pemasaran Digital</p>",1],["<p class=\"lede\">Profesional dengan lebih dari 10 tahun pengalaman lintas fungsi dalam bisnis, e-commerce, pengelolaan tim dan pemasaran. Menggabungkan strategi konten dan produksi kreatif berbantuan AI. Terbuka untuk peran manajerial, strategis dan kreatif.</p>","<p class=\"lede\">Lebih dari 10 tahun pengalaman lintas fungsi, dari layanan pelanggan hingga manajemen tim, e-commerce dan pemasaran digital. Saya mengembangkan kanal penjualan, menata alur produksi, dan memanfaatkan teknologi untuk mendukung pekerjaan tim.</p>",1],["<small>Bisnis, e-commerce dan kreatif</small>","<small>Bisnis, operasional dan pemasaran</small>",1],["<p>Strategi, kepemimpinan dan hasil kerja</p>","<p>Pengelolaan tim, proses kerja dan pemasaran</p>",1],["<article><div><h3>Strategi konten</h3><p>Pilar konten, kalender, riset audiens dan evaluasi performa.</p></div></article><article><div><h3>Kepemimpinan kreatif</h3><p>Briefing, koordinasi produksi, pelatihan AI dan pengembangan alur kerja.</p></div></article><article><div><h3>Pemasaran &amp; e-commerce</h3><p>Pengembangan marketplace, Meta Ads, Shopee Ads dan riset KOL.</p></div></article><article><div><h3>Produksi kreatif &amp; AI</h3><p>Video komersial, dokumentasi acara, editing dan motion graphics.</p></div></article>","<article><div><h3>Manajemen &amp; kepemimpinan</h3><p>Koordinasi tim, briefing, pembagian tugas, pelatihan dan evaluasi.</p></div></article><article><div><h3>Operasional bisnis</h3><p>Pengelolaan alur order, desain dan produksi serta pengembangan alat kerja.</p></div></article><article><div><h3>Pemasaran &amp; e-commerce</h3><p>Pengembangan marketplace, iklan digital, strategi konten dan riset KOL.</p></div></article><article><div><h3>Produksi kreatif &amp; AI</h3><p>Video komersial, dokumentasi, penyuntingan dan motion graphics.</p></div></article>",1],["<p>Rekam jejak sebelum fokus pada manajemen konten.</p>","<p>Pengalaman mengelola proses produksi dan kanal penjualan.</p>",1]]
+          for old, new, count in changes:
+              assert html.count(old) == count, old
+              html = html.replace(old,new)
+          html = html.replace('3.13-rc1.6-staging','3.14-rc1-staging')
+          class Structure(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs = []
+              def handle_starttag(self,tag,attrs):
+                  self.refs.append((tag,tuple(attrs)))
+              def handle_endtag(self,tag):
+                  self.refs.append(('/'+tag,()))
+          a,b = Structure(),Structure()
+          a.feed(before)
+          b.feed(html)
+          # Permit only changed descriptive metadata; all link and asset targets remain identical.
+          def normalized(items):
+              return [(t,tuple((k,v) for k,v in attrs if not(t=='meta' and k=='content'))) for t,attrs in items]
+          assert normalized(a.refs) == normalized(b.refs)
+          for marker in ['10+ tahun','6–10 orang','6×','60 output','52 slot rencana · 26 unggahan tercatat','39 entri tim · 23 tercatat tayang','35 SKU diaudit','58','15 prioritas; bukan kerja sama']:
+              assert before.count(marker) == html.count(marker), marker
+          assert 'content="noindex,nofollow" name="robots"' in html
+          assert html.count('href="resume.html"') == before.count('href="resume.html"')
+          assert '3.14-rc1-staging' in html
+          other = {f:sha256(f.read_bytes()).hexdigest() for f in root.rglob('*') if f.is_file() and f!=p}
+          p.write_text(html,encoding='utf-8')
+          assert len(other)==62
+          assert all(sha256(f.read_bytes()).hexdigest()==h for f,h in other.items())
+          print('V3.14 RC1 HR positioning: only index.html changed; navigation, assets, metrics and 62 other files preserved.')
+          PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
