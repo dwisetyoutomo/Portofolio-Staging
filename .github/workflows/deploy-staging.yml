@@ -155,6 +155,51 @@ jobs:
           assert links == [('resume.html','downloads/Dwi_Setyo_Utomo_Resume.pdf')]
           assert sum(p.is_file() for p in root.rglob('*')) == 61
           PYTHON
+      - name: Apply RC1.5 unified editorial UI to all five pages
+        run: |
+          set -euo pipefail
+          echo '7b0fd66a35206039eae708a5f738fc10839aad21859cd3fbe4ebd6e633425956  Portfolio_V3.13_RC1.5_Editorial_Patch.zip' | sha256sum --check --strict
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from html.parser import HTMLParser
+          from hashlib import sha256
+          root = Path('_site')
+          pages = {'index.html','resume.html','work.html','case-studies.html','contact.html'}
+          expected = pages | {'editorial.css','assets/showreel-editorial-rc15.webp'}
+          cv = root / 'downloads/Dwi_Setyo_Utomo_Resume.pdf'
+          cv_hash = sha256(cv.read_bytes()).hexdigest()
+          with ZipFile('Portfolio_V3.13_RC1.5_Editorial_Patch.zip') as z:
+              assert z.testzip() is None
+              assert len(z.namelist()) == len(expected) and set(z.namelist()) == expected
+              for name in expected:
+                  p = root / name
+                  p.write_bytes(z.read(name))
+          class DownloadCheck(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.links = []
+              def handle_starttag(self, tag, attrs):
+                  href = dict(attrs).get('href','')
+                  if tag == 'a' and href.startswith('downloads/'):
+                      self.links.append(href)
+          links = []
+          for name in sorted(pages):
+              p = root / name
+              html = p.read_text(encoding='utf-8')
+              html = html.replace('content="index,follow" name="robots"', 'content="noindex,nofollow" name="robots"')
+              html = html.replace('https://dwisetyoutomo.github.io/Portofolio/','https://dwisetyoutomo.github.io/Portofolio-Staging/')
+              html = html.replace('3.13-rc1.5-review','3.13-rc1.5-staging')
+              assert 'content="noindex,nofollow" name="robots"' in html
+              assert 'editorial.css?v=3135' in html and 'ui-rc15' in html
+              p.write_text(html,encoding='utf-8')
+              parser = DownloadCheck()
+              parser.feed(html)
+              links.extend((name, href) for href in parser.links)
+          assert links == [('resume.html','downloads/Dwi_Setyo_Utomo_Resume.pdf')]
+          assert sha256(cv.read_bytes()).hexdigest() == cv_hash
+          assert sum(p.is_file() for p in root.rglob('*')) == 63
+          PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
