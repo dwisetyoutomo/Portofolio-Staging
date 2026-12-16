@@ -13,18 +13,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Verify RC1 archives and assemble staging site
+      - name: Reassemble and verify RC1 from four upload parts
         run: |
           set -euo pipefail
-          echo '422a331e4f2f5a338040ef87bb54fa4764159afefbde19d68006fbd5a3fafafd  Portfolio_V3.13_RC1_Core.zip' | sha256sum --check --strict
-          echo '5b360a56d5fc6ac10ffcfb370f3f2fbf579e6ca2fc6dd5fe8388c937b97867a6  Portfolio_V3.13_RC1_URINDO.zip' | sha256sum --check --strict
+          cat RC1_Staging_Part_01.bin RC1_Staging_Part_02.bin RC1_Staging_Part_03.bin RC1_Staging_Part_04.bin > RC1_assembled.zip
+          echo 'e0fcb706073275f018635570dc9b434cc152c921d81282d296d1b274b44951cb  RC1_assembled.zip' | sha256sum --check --strict
           python3 - <<'PYTHON'
           from pathlib import Path, PurePosixPath
           from zipfile import ZipFile
           root = Path('_site')
           root.mkdir(exist_ok=False)
           seen = set()
-          for package in ['Portfolio_V3.13_RC1_Core.zip','Portfolio_V3.13_RC1_URINDO.zip']:
+          for package in ['RC1_assembled.zip']:
               with ZipFile(package) as z:
                   assert z.testzip() is None
                   for member in z.infolist():
