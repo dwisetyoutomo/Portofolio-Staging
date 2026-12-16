@@ -366,6 +366,78 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*')) == 65
           print('RC2: 5 responsive pages; original text, media links, CV and assets preserved; 65 files.')
           PYTHON
+      - name: V3.14 RC3 - botanical editorial scenes and visual hierarchy
+        run: |
+          set -euo pipefail
+          cp ui-v314/rc3.css _site/rc3.css
+          cp ui-v314/rc3.js _site/rc3.js
+          cp ui-v314/rc3-botanical.svg _site/assets/rc3-botanical.svg
+          node --check _site/rc3.js
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from hashlib import sha256
+          from html.parser import HTMLParser
+          from collections import Counter
+          import re
+          root = Path('_site')
+          pages = list(root.glob('*.html'))
+          assert len(pages) == 5
+          new_files = {'rc3.css','rc3.js','rc3-botanical.svg'}
+          untouched = {p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html' and p.name not in new_files}
+          assert len(untouched)==60
+          class Refs(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.targets=[]
+                  self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  self.targets.extend((tag,k,v) for k,v in attrs if k in ('href','src','poster','data-video','data-case') and v not in ('rc3.css?v=3143','rc3.js?v=3143'))
+          scenes={'index.html':'<section class="intro">','resume.html':'class="rr-hero"','work.html':'class="gallery-hero"','case-studies.html':'<section class="page-heading">','contact.html':'class="contact-hero"'}
+          def replace_once(text,old,new):
+              assert text.count(old)==1,old
+              return text.replace(old,new,1)
+          for p in pages:
+              before=p.read_text(encoding='utf-8')
+              html=replace_once(before,'3.14-rc2-staging','3.14-rc3-staging')
+              html=replace_once(html,'ui-rc15 ui-rc2"','ui-rc15 ui-rc2 ui-rc3"')
+              target=scenes[p.name]
+              new=target.replace('">',' rc3-scene">') if target.endswith('>') else target[:-1]+' rc3-scene"'
+              html=replace_once(html,target,new)
+              if p.name=='index.html':
+                  pattern=r'<section class="section" id="work-summary">.*?</section>'
+                  found=re.findall(pattern,html,flags=re.S)
+                  assert len(found)==1
+                  summary=found[0]
+                  metric='<div><strong>2 minggu</strong><span>Frekuensi photoshoot</span><small>Sebelumnya 3 bulan sekali</small></div>'
+                  assert summary.count(metric)==1
+                  summary=summary.replace(metric,'')
+                  banner='<div class="rc3-impact" aria-label="Perbandingan frekuensi photoshoot CGU"><div><small>Frekuensi photoshoot · Sebelum</small><strong>3 bulan</strong></div><span class="arrow" aria-hidden="true">→</span><div><small>Sesudah</small><strong class="after">2 minggu</strong></div></div>'
+                  summary=replace_once(summary,'<div class="key-results">',banner+'<div class="key-results">')
+                  html=html.replace(found[0],'')
+                  html=replace_once(html,'<section class="section" id="business-impact">',summary+'<section class="section" id="business-impact">')
+                  for heading,symbol in [('Manajemen &amp; kepemimpinan','01'),('Operasional bisnis','02'),('Pemasaran &amp; e-commerce','03'),('Produksi kreatif &amp; AI','04')]:
+                      old='<article><div><h3>'+heading+'</h3>'
+                      new='<article><div class="rc3-skill-mark" aria-hidden="true">'+symbol+'</div><div><h3>'+heading+'</h3>'
+                      html=replace_once(html,old,new)
+              if p.name=='contact.html':
+                  for label,symbol in [('Email','✉'),('WhatsApp','↗'),('Profil profesional','in')]:
+                      old='<article><div class="overline">'+label+'</div>'
+                      new='<article><span class="rc3-contact-mark" aria-hidden="true">'+symbol+'</span><div class="overline">'+label+'</div>'
+                      html=replace_once(html,old,new)
+              html=replace_once(html,'</head>','<link rel="stylesheet" href="rc3.css?v=3143"/></head>')
+              html=replace_once(html,'</body>','<script defer src="rc3.js?v=3143"></script></body>')
+              a,b=Refs(),Refs()
+              a.feed(before);b.feed(html)
+              assert Counter(a.targets)==Counter(b.targets),p
+              assert Counter(a.ids)==Counter(b.ids) and len(b.ids)==len(set(b.ids)),p
+              assert 'noindex,nofollow' in html
+              p.write_text(html,encoding='utf-8')
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in untouched.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==68
+          print('RC3: five scene heroes, warm botanical artwork, impact comparison, contact layout, motion and filtering; original links, media, CV and IDs preserved.')
+          PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
