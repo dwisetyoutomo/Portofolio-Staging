@@ -314,6 +314,58 @@ jobs:
           assert all(sha256(f.read_bytes()).hexdigest()==h for f,h in other.items())
           print('V3.14 RC1 HR positioning: only index.html changed; navigation, assets, metrics and 62 other files preserved.')
           PYTHON
+      - name: V3.14 RC2 - responsive hybrid Bento and interactive navigation
+        run: |
+          set -euo pipefail
+          cp ui-v314/bento.css _site/bento.css
+          cp ui-v314/bento.js _site/bento.js
+          node --check _site/bento.js
+          node --check _site/site.js
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from hashlib import sha256
+          from html.parser import HTMLParser
+          import re
+          root = Path('_site')
+          pages = list(root.glob('*.html'))
+          assert len(pages) == 5
+          unchanged = {p: sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix != '.html' and p.name not in ('bento.css','bento.js')}
+          assert len(unchanged) == 58
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs = []
+                  self.text = []
+              def handle_starttag(self, tag, attrs):
+                  self.refs.append((tag, tuple(attrs)))
+              def handle_endtag(self, tag):
+                  self.refs.append(('/'+tag, ()))
+              def handle_data(self, data):
+                  self.text.append(data)
+          def refs(a):
+              return [(tag, tuple((k,v) for k,v in attrs if not (tag == 'meta' and k == 'content') and not (tag == 'body' and k == 'class'))) for tag,attrs in a.refs if not (tag in ('link','script') and any(v in ('bento.css?v=3142','bento.js?v=3142') for k,v in attrs))]
+          for p in pages:
+              before = p.read_text(encoding='utf-8')
+              html = before.replace('3.13-rc1.6-staging','3.14-rc2-staging').replace('3.14-rc1-staging','3.14-rc2-staging')
+              html,n = re.subn(r'(<body class="[^"]*ui-rc15)(">)',r'\1 ui-rc2\2',html)
+              assert n == 1, p
+              assert html.count('</head>') == 1 and html.count('</body>') == 1
+              html = html.replace('</head>','<link href="bento.css?v=3142" rel="stylesheet"/></head>')
+              html = html.replace('</body>','<script defer src="bento.js?v=3142"></script></body>')
+              assert '3.14-rc2-staging' in html and 'noindex,nofollow' in html
+              a,b = Audit(),Audit()
+              a.feed(before)
+              b.feed(html)
+              assert a.text == b.text, p
+              # Compare existing links and assets; only new CSS/JS references are allowed.
+              def targets(x):
+                  return [(tag,k,v) for tag,attrs in x.refs for k,v in attrs if k in ('href','src','poster','data-video','data-case') and v not in ('bento.css?v=3142','bento.js?v=3142')]
+              assert targets(a) == targets(b), p
+              p.write_text(html,encoding='utf-8')
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in unchanged.items())
+          assert sum(p.is_file() for p in root.rglob('*')) == 65
+          print('RC2: 5 responsive pages; original text, media links, CV and assets preserved; 65 files.')
+          PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
