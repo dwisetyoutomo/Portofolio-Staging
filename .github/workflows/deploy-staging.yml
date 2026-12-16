@@ -552,6 +552,134 @@ jobs:
           assert all(sha256(f.read_bytes()).hexdigest()==h for f,h in preserved.items())
           print('RC5 STAR: 4 cases with 2 lead metrics each; original evidence, links, dates, CV and 68 other files preserved.')
           PYTHON
+      - name: V3.14 RC6 - SEO, image loading and accessibility static quality gate
+        run: |
+          set -euo pipefail
+          node --check _site/site.js
+          node --check _site/bento.js
+          node --check _site/rc3.js
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from html import escape
+          from urllib.parse import urlsplit, unquote
+          from hashlib import sha256
+          from collections import Counter
+          import json, re
+          root=Path('_site')
+          base='https://dwisetyoutomo.github.io/Portofolio-Staging/'
+          meta={
+          'index.html':('Dwi Setyo Utomo — Manajemen, Operasional Bisnis & Pemasaran Digital','Portofolio Dwi Setyo Utomo: lebih dari 10 tahun pengalaman lintas fungsi dalam koordinasi tim, operasional bisnis, e-commerce dan pemasaran digital.'),
+          'resume.html':('Resume Profesional | Dwi Setyo Utomo','Riwayat kerja, kompetensi manajemen, operasional bisnis, pemasaran digital dan e-commerce Dwi Setyo Utomo. Unduh satu CV profesional.'),
+          'work.html':('Karya Profesional | Dwi Setyo Utomo','Karya pilihan Dwi Setyo Utomo: produksi video, dokumentasi, strategi konten, riset KOL, sistem kerja dan proyek kreatif pribadi.'),
+          'case-studies.html':('Studi Kasus Bisnis & Operasional | Dwi Setyo Utomo','Studi kasus CGU, SILINDO, CV Nuansa dan JC Sticker: peran, tindakan, hasil, bukti dan keterbatasan pengukuran.'),
+          'contact.html':('Kontak Profesional | Dwi Setyo Utomo','Hubungi Dwi Setyo Utomo untuk peluang karier dan kolaborasi di bidang manajemen, operasional bisnis, e-commerce dan pemasaran digital.')
+          }
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids=[]; self.refs=[]; self.images=[]; self.meta={}; self.h1=0; self.main=0; self.lang=None; self.active=0; self.titles=0; self.canonical=[]; self.videos=[]; self.dialogs=[]; self.skip=0; self.menu=None; self.scripts=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  if tag=='html':self.lang=a.get('lang')
+                  if tag=='main' and a.get('id')=='main':self.main+=1
+                  if tag=='h1':self.h1+=1
+                  if tag=='title':self.titles+=1
+                  if tag=='a' and a.get('aria-current')=='page':self.active+=1
+                  if tag=='a' and a.get('href')=='#main':self.skip+=1
+                  if tag=='link' and a.get('rel')=='canonical':self.canonical.append(a.get('href'))
+                  if tag=='meta':self.meta.setdefault(a.get('name') or a.get('property'),[]).append(a.get('content'))
+                  if tag=='img':self.images.append(a)
+                  if tag=='video':self.videos.append(a)
+                  if tag=='dialog':self.dialogs.append(a)
+                  if tag=='button' and a.get('id')=='menu':self.menu=a
+                  if tag=='script' and a.get('src'):self.scripts.append(a)
+                  for k in ('href','src','poster'):
+                      if k in a and a[k]:self.refs.append((tag,k,a[k]))
+          def parse(html):
+              a=Audit();a.feed(html);return a
+          def once(html,pattern,replacement):
+              html,n=re.subn(pattern,replacement,html,count=1,flags=re.S)
+              assert n==1,pattern
+              return html
+          def tagattr(tag,key,val):
+              value=escape(str(val),quote=True)
+              pat=r'\s'+re.escape(key)+r'="[^"]*"'
+              if re.search(pat,tag):return re.sub(pat,lambda _: ' '+key+'="'+value+'"',tag,count=1)
+              end='/>' if tag.endswith('/>') else '>'
+              return tag[:-len(end)].rstrip()+' '+key+'="'+value+'"'+end
+          def set_meta(html,key,kind,value):
+              pat=r'<meta\b[^>]*\s'+kind+r'="'+re.escape(key)+r'"[^>]*>'
+              return once(html,pat,lambda m:tagattr(m.group(0),'content',value))
+          pages=sorted(root.glob('*.html'))
+          assert {p.name for p in pages}==set(meta)
+          unchanged={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          assert len(unchanged)==64
+          main_images={'index.html':'assets/profile-dwi-studio-rc4.webp','resume.html':'assets/profile-dwi-studio-rc4.webp','contact.html':'assets/profile-dwi-studio-rc4.webp','work.html':'assets/showreel-editorial-rc15.webp'}
+          for p in pages:
+              before=p.read_text(encoding='utf-8')
+              html=before
+              title,description=meta[p.name]
+              html=once(html,r'<title>.*?</title>',lambda _: '<title>'+escape(title)+'</title>')
+              for key,kind,val in [('description','name',description),('og:description','property',description),('twitter:description','name',description),('og:title','property',title),('twitter:title','name',title)]:
+                  html=set_meta(html,key,kind,val)
+              html=once(html,r'3\.14-rc[45]-staging','3.14-rc6-staging')
+              def img(m):
+                  tag=m.group(0)
+                  a=parse(tag).images[0]
+                  src=a.get('src','')
+                  tag=tagattr(tag,'decoding','async')
+                  if src==main_images.get(p.name):
+                      tag=tagattr(tag,'loading','eager')
+                      tag=tagattr(tag,'fetchpriority','high')
+                  elif not a.get('loading'):
+                      tag=tagattr(tag,'loading','lazy')
+                  if src.startswith('assets/tools/') and not(a.get('width') and a.get('height')):
+                      tag=tagattr(tag,'width','44')
+                      tag=tagattr(tag,'height','44')
+                  return tag
+              html=re.sub(r'<img\b[^>]*>',img,html)
+              if p.name=='index.html':
+                  person={'@context':'https://schema.org','@type':'Person','name':'Dwi Setyo Utomo','url':base,'image':base+'assets/profile-dwi-studio-rc4.webp','knowsAbout':['Manajemen tim','Operasional bisnis','E-commerce','Pemasaran digital','Produksi kreatif']}
+                  assert '</head>' in html and 'application/ld+json' not in html
+                  html=html.replace('</head>','<script type="application/ld+json">'+json.dumps(person,ensure_ascii=False)+'</script></head>')
+              # Preserve original reference targets, except descriptive metadata and image hints.
+              a,b=parse(before),parse(html)
+              assert Counter(a.refs)==Counter(b.refs),p
+              assert Counter(a.ids)==Counter(b.ids),p
+              assert len(b.ids)==len(set(b.ids)),p
+              assert b.lang=='id' and b.main==1 and b.h1==1 and b.titles==1 and b.active==1 and b.skip==1,p
+              assert b.meta['robots']==['noindex,nofollow'],p
+              canonical=base+('' if p.name=='index.html' else p.name)
+              assert b.canonical==[canonical] and b.meta['og:url']==[canonical],p
+              for field in ('description','og:title','og:description','og:image','twitter:card','twitter:title','twitter:description','twitter:image'):
+                  assert len(b.meta[field])==1 and b.meta[field][0],(p,field)
+              for field in ('og:image','twitter:image'):
+                  assert b.meta[field][0].startswith(base) and (root/b.meta[field][0][len(base):]).is_file(),(p,field)
+              assert all('alt' in i and i.get('width') and i.get('height') for i in b.images),p
+              assert sum(i.get('fetchpriority')=='high' for i in b.images)==int(p.name in main_images),p
+              assert all(i.get('preload')=='none' and not i.get('src') and 'autoplay' not in i for i in b.videos),p
+              assert b.menu and b.menu.get('aria-controls')=='navlinks' and b.menu.get('aria-expanded')=='false',p
+              assert all(d.get('aria-labelledby') in b.ids for d in b.dialogs),p
+              p.write_text(html,encoding='utf-8')
+          parsed={p.name:parse(p.read_text(encoding='utf-8')) for p in pages}
+          refs=0
+          downloads=[]
+          for name,a in parsed.items():
+              for tag,k,h in a.refs:
+                  u=urlsplit(h)
+                  if u.scheme or u.netloc:continue
+                  target=root/unquote(u.path) if u.path else root/name
+                  assert target.is_file(),(name,h)
+                  if u.fragment and target.name in parsed:assert unquote(u.fragment) in parsed[target.name].ids,(name,h)
+                  refs+=1
+                  if tag=='a' and k=='href' and h.startswith('downloads/'):downloads.append((name,h))
+          assert downloads==[('resume.html','downloads/Dwi_Setyo_Utomo_Resume.pdf')]
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in unchanged.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('RC6 static SEO/performance/accessibility: 5 pages; '+str(refs)+' local references; metadata, image dimensions, lazy/eager hints, keyboard landmarks, dialog names, one CV, unchanged 64 non-HTML files.')
+          PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
