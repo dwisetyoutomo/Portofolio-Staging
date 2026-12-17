@@ -680,6 +680,85 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('RC6 static SEO/performance/accessibility: 5 pages; '+str(refs)+' local references; metadata, image dimensions, lazy/eager hints, keyboard landmarks, dialog names, one CV, unchanged 64 non-HTML files.')
           PYTHON
+      - name: V3.15 review phase 1 - case study editorial and metric labels
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from collections import Counter
+          from html.parser import HTMLParser
+          from hashlib import sha256
+          import re
+          root=Path('_site')
+          p=root/'case-studies.html'
+          before=p.read_text(encoding='utf-8')
+          html=before
+          # Change only references to the portfolio owner, not KOL candidates.
+          replacements=[
+              ('berdasarkan keterangan kandidat','berdasarkan keterangan saya'),
+              ('Berdasarkan keterangan kandidat','Berdasarkan keterangan saya'),
+              ('berdasarkan konfirmasi kandidat','berdasarkan konfirmasi saya'),
+              ('Berdasarkan konfirmasi kandidat','Berdasarkan konfirmasi saya'),
+              ('Keterangan kandidat','Keterangan saya'),
+              ('keterangan kandidat','keterangan saya'),
+              ('konfirmasi kandidat','konfirmasi saya'),
+              ('Konfirmasi kandidat','Konfirmasi saya'),
+              ('Rencana historis 30 hari saat masa kerja mencakup pengujian hook, CTA dan kata kunci; hasil uji belum tersedia.',
+               'Selama masa kerja, saya menyusun rencana optimasi 30 hari yang mencakup pengujian hook, CTA dan kata kunci; hasil uji belum tersedia.')
+          ]
+          counts={}
+          for old,new in replacements:
+              n=html.count(old)
+              if n:
+                  html=html.replace(old,new)
+                  counts[old]=n
+          assert counts, 'Expected editorial source text not found'
+          assert not re.search(r'(?:keterangan|konfirmasi)\s+kandidat\b',html,re.I)
+          # A comparison of unequal and overlapping periods is not a causal before/after test.
+          # Scope the legend replacement to the account snapshot; do not modify other charts.
+          start=html.find('Snapshot 20 September 2026')
+          if start >= 0:
+              end=html.find('Evaluasi',start)
+              if end >= 0 and end-start < 25000:
+                  section=html[start:end]
+                  revised,n1=re.subn(r'(?<=>)(\s*)Sebelum(\s*)(?=<)',r'\1Periode awal\2',section)
+                  revised,n2=re.subn(r'(?<=>)(\s*)Setelah(\s*)(?=<)',r'\1Periode pembanding\2',revised)
+                  assert (n1,n2) in [(0,0),(1,1)], 'Unexpected comparison legend layout'
+                  html=html[:start]+revised+html[end:]
+                  print('Comparison legend replacements:',n1,n2)
+              else:
+                  print('Review required: account snapshot boundary not found')
+          else:
+              print('Review required: snapshot heading not found')
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs=[]; self.ids=[]; self.text=[]
+              def handle_starttag(self,tag,attrs):
+                  for k,v in attrs:
+                      if k in ('href','src','poster','data-video','data-case'): self.refs.append((tag,k,v))
+                      if k=='id': self.ids.append(v)
+              def handle_data(self,data):
+                  self.text.append(data)
+          a,b=Audit(),Audit()
+          a.feed(before); b.feed(html)
+          assert Counter(a.refs)==Counter(b.refs)
+          assert Counter(a.ids)==Counter(b.ids)
+          assert re.findall(r'\d+(?:[.,]\d+)*',' '.join(a.text))==re.findall(r'\d+(?:[.,]\d+)*',' '.join(b.text)), 'Numeric content changed'
+          assert len(b.ids)==len(set(b.ids))
+          assert '22 Agustus' in html and '1,56%' in html and '0,52%' in html
+          assert before.count('3.14-rc6-staging')==1
+          html=html.replace('3.14-rc6-staging','3.15-editorial-review')
+          preserved={f:sha256(f.read_bytes()).hexdigest() for f in root.rglob('*') if f.is_file() and f!=p}
+          p.write_text(html,encoding='utf-8')
+          assert all(sha256(f.read_bytes()).hexdigest()==h for f,h in preserved.items())
+          print('Editorial replacements:',counts)
+          print('Remaining candidate terminology for manual review:')
+          for match in re.finditer(r'\bkandidat\b', ' '.join(b.text),re.I):
+              s=' '.join(b.text)
+              print(s[max(0,match.start()-45):match.end()+45])
+          print('Phase 1 complete: source values, dates, references, IDs and other pages preserved.')
+          PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
