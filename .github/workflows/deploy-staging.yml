@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15 data integrity review
+name: Preview Portfolio V3.15 consolidation review
 on:
   workflow_dispatch:
   push:
@@ -878,6 +878,158 @@ jobs:
           assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('Phase 2 passed: source arithmetic, calendar, inventory, overlapping dates, attribution and preserved stage 1; no raw-source verification claim.')
+          PYTHON
+      # Phase 2 approved by portfolio owner on 17 December 2026.
+      # Phase 3 only: consolidate repeated information; no dashboard redesign.
+      - name: V3.15 phase 3 - information consolidation and regression
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          from hashlib import sha256
+          from urllib.parse import urlsplit,unquote
+          import re
+          root=Path('_site')
+          pages={p.name:p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+          assert set(pages)=={'index.html','resume.html','work.html','case-studies.html','contact.html'}
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          def once(s,old,new):
+              assert s.count(old)==1,(old[:150],s.count(old))
+              return s.replace(old,new,1)
+          def section(s,id):
+              m=re.search(r'<section\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>.*?</section>',s,re.S)
+              assert m,id
+              return m.group()
+          case=pages['case-studies.html']
+          # Keep existing anchors, but give analytics one principal home.
+          impact=section(case,'impact')
+          output=section(case,'output-produksi')
+          evaluate=section(case,'evaluasi-interaksi')
+          study=re.search(r'<div class="study-detail"><div class="impact-layout">(<article class="impact-card">.*?</article>)(<article class="impact-card">.*?</article>)</div></div>',case,re.S)
+          assert study,'expected legacy duplicate dashboard'
+          chart,operations=study.groups()
+          old_study=study.group()
+          # Keep the actual chart and its phase-2 period caveats. Remove the
+          # repeated top KPI strip, move the source discrepancy into the chart.
+          note=re.search(r'<p class="impact-context">Periode sumber:.*?</p>',impact,re.S)
+          assert note
+          newimpact=re.sub(r'<div class="key-results">.*?</div></div><p class="impact-context">.*?</p>', '',impact,count=1,flags=re.S)
+          assert newimpact!=impact
+          newimpact=once(newimpact,'Performa akun &amp; output riset','Analisis performa akun')
+          # The legacy source note repeats the period already in the chart.
+          # Retain its unique data provenance and source percentage.
+          unique_note='<p class="impact-context">Data harian belum tersedia untuk membentuk rentang tanpa irisan. Persentase kunjungan profil dihitung dari angka tampil; sumber mencatat +201,9%.</p>'
+          chart=once(chart,'</article>',unique_note+'</article>')
+          # Detailed strategy lives in evaluation, not twice in both places.
+          chart=once(chart,'Distribusi dan kunjungan profil meningkat; respons aktif audiens menjadi fokus optimasi. Selama masa kerja, saya menyusun rencana optimasi 30 hari yang mencakup pengujian hook, CTA dan kata kunci; hasil uji belum tersedia.','Distribusi dan kunjungan profil meningkat; respons aktif audiens menjadi fokus optimasi. <a class="inline-link" href="#evaluasi-interaksi">Lihat analisis interaksi dan rencana optimasi ↗</a>.')
+          newimpact=once(newimpact,'</section>','<div class="study-detail"><div class="impact-layout" style="grid-template-columns:minmax(0,1fr)">'+chart+'</div></div></section>')
+          # Single operational register. Keep all unique metrics from the old
+          # operational dashboard and the complete publication/inventory cards.
+          unique_cards=[
+              '<div><strong>52</strong><span>Slot rencana kalender serial</span><small>4 pilar konten · bukan output selesai</small></div>',
+              '<div><strong>35</strong><span>SKU Pepico diaudit</span><small>Informasi &amp; SEO katalog</small></div>',
+              '<div><strong>58</strong><span>Kandidat KOL dipetakan</span><small>15 prioritas utama · bukan kerja sama</small></div>',
+          ]
+          newoutput=once(output,'Publikasi PEPiSUN &amp; inventaris tim','Perencanaan, riset &amp; hasil produksi')
+          newoutput=once(newoutput,'<div class="key-results">','<div class="key-results">'+''.join(unique_cards))
+          newoutput=once(newoutput,'</section>','<p class="impact-context">Rencana, riset, publikasi dan inventaris memiliki satuan berbeda; tidak dijumlahkan sebagai total produksi. <a class="inline-link" href="#leadership">Lihat sistem kerja ↓</a></p></section>')
+          # Keep the unique documented hypothesis and four-week plan together.
+          newevaluate=once(evaluate,'<span>Sebelum</span>','<span>Periode awal</span>')
+          newevaluate=once(newevaluate,'<span>Setelah</span>','<span>Periode pembanding</span>')
+          newevaluate=once(newevaluate,'<span>Hipotesis historis</span>','<span>Target rasio interaksi</span>')
+          newevaluate=once(newevaluate,'<summary>Rincian rencana optimasi 30 hari (belum ada hasil aktual)</summary>','<summary>Rincian rencana optimasi 30 hari (belum ada hasil aktual)</summary>')
+          case=once(case,impact,newimpact)
+          case=once(case,output,newoutput)
+          case=once(case,evaluate,newevaluate)
+          case=once(case,old_study,'')
+          # STAR summaries already state the situation. The disclosure retains
+          # result, detailed actions, scope, evidence and secondary metrics.
+          for id in ('cahaya','silindo','nuansa','jc-sticker'):
+              pattern=r'<article class="business-case" id="'+id+r'">.*?</article>'
+              m=re.search(pattern,case,re.S)
+              assert m,id
+              old=m.group()
+              new,n=re.subn(r'<p><b>Masalah:</b>.*?</p>','',old,count=1,flags=re.S)
+              assert n==1,id
+              case=once(case,old,new)
+          case=once(case,'Penerapan awal pilar dan kalender membuat konten TikTok lebih bervariasi; photoshoot menjadi dua minggu sekali. Lima kerangka evaluasi tetap berstatus rancangan, bukan sistem yang efektivitasnya telah diukur.','Penerapan awal pilar dan kalender membuat konten TikTok lebih bervariasi. <a class="inline-link" href="#cahaya">Lihat hasil perubahan frekuensi photoshoot ↗</a>. Lima kerangka evaluasi tetap berstatus rancangan, bukan sistem yang efektivitasnya telah diukur.')
+          # Keep card navigation/teasers; not a third duplicate performance strip.
+          case=once(case,'<div class="casebottom"><span>81,8 → 160 tayangan/hari</span>','<div class="casebottom"><span>Strategi serial &amp; produksi</span>')
+          case=once(case,'<div class="casebottom"><span>35 SKU diaudit</span>','<div class="casebottom"><span>Audit katalog &amp; SEO</span>')
+          case=once(case,'<div class="casebottom"><span>Photoshoot: 3 bulan → 2 minggu</span>','<div class="casebottom"><span>Koordinasi &amp; pengembangan tim</span>')
+          case=once(case,'<div class="casebottom"><span>58 kandidat diriset</span>','<div class="casebottom"><span>Riset &amp; screening kreator</span>')
+          case=once(case,'6 studi kasus ditampilkan.','6 proyek pilihan ditampilkan.')
+          case=once(case,'aria-label="Filter case study"','aria-label="Filter proyek pilihan"')
+          # Resume: retain career summary bullets; disclosure adds details,
+          # rather than repeating exactly the same scope a second time.
+          resume=pages['resume.html']
+          resume=once(resume,'<li>Memimpin 6 anggota tim kreatif untuk Qaira, PEPiSUN dan Cabidut; mendukung produksi lintas brand Pepico dan Mixue Bringin.</li>','<li>Mendukung produksi lintas brand Pepico dan Mixue Bringin di luar cakupan tim langsung.</li>')
+          resume=once(resume,'<li>Meningkatkan frekuensi photoshoot dari 3 bulan sekali menjadi 2 minggu sekali (~6 kali); mengelola anggaran KOL Rp2 juta dan photoshoot Rp4 juta per kegiatan.</li>','<li>Mengelola anggaran KOL Rp2 juta dan photoshoot Rp4 juta per kegiatan. Rincian perubahan frekuensi tersedia pada <a class="inline-link" href="case-studies.html#cahaya">studi kasus CGU</a>.</li>')
+          resume=once(resume,'<li>Mengembangkan dashboard PWA dan KOL Radar untuk Admin KOL; mengaudit 35 SKU dan memetakan 58 kandidat KOL (15 prioritas, bukan kerja sama).</li>','<li>Mengembangkan dashboard PWA dan KOL Radar untuk Admin KOL; pemetaan KOL merupakan riset, bukan kerja sama. Rincian audit dan riset tersedia pada <a class="inline-link" href="case-studies.html#output-produksi">hasil operasional</a>.</li>')
+          resume=once(resume,'<li>Memproduksi sendiri 60 output kreatif untuk SILINDO, Think With Meida dan Podcast Citra Komunika; mengelola anggaran iklan Rp500 ribu/bulan.</li>','<li>Mengelola anggaran iklan Rp500 ribu/bulan untuk periode freelance.</li>')
+          # Exact duplicate team collaboration bullet in Nuansa disclosure.
+          resume=once(resume,'<li>Berkolaborasi dengan 16 orang dalam administrasi, e-commerce dan produksi.</li></ul></details>','</ul></details>')
+          resume=once(resume,'<li>Mengoordinasikan 10 anggota tim; mengawasi alur order, desain dan produksi serta mengembangkan ide penjualan.</li>','<li>Mengembangkan ide penjualan dan mengawasi proses operasional lintas fungsi.</li>')
+          updated=dict(pages)
+          updated['case-studies.html']=case
+          updated['resume.html']=resume
+          # Beranda remains executive summary; Karya retains standalone evidence;
+          # Kontak remains CTA. No forced deletion of useful cross-page context.
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids=[];self.refs=[];self.assets=[];self.controls=[];self.text=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  for k in ('href','src','poster','data-video'):
+                      if k in a:
+                          v=a[k]
+                          self.refs.append((tag,k,v))
+                          if k!='href' or v.startswith(('assets/','downloads/')):self.assets.append((tag,k,v))
+                  for k in ('data-case','aria-controls'):
+                      if k in a:self.controls.append((tag,k,a[k]))
+              def handle_data(self,data):
+                  self.text.append(data)
+          def audit(s):
+              a=Audit();a.feed(s);return a
+          parsed={}
+          for name,html in updated.items():
+              before=pages[name]
+              html=once(html,'3.15-data-integrity-review','3.15-consolidation-review')
+              a,b=audit(before),audit(html)
+              assert Counter(a.ids)==Counter(b.ids),(name,'anchor changed')
+              assert len(b.ids)==len(set(b.ids)),name
+              assert Counter(a.assets)==Counter(b.assets),(name,'asset reference changed')
+              assert Counter(a.controls)==Counter(b.controls),(name,'interactive control changed')
+              # Existing destinations preserved; allow intentional new cross-links.
+              assert not set(a.refs)-set(b.refs),(name,'old link removed',set(a.refs)-set(b.refs))
+              assert 'content="noindex,nofollow" name="robots"' in html
+              assert not re.search(r'(?:keterangan|konfirmasi|pengamatan|kontribusi)\s+kandidat\b',' '.join(b.text),re.I)
+              parsed[name]=b
+              updated[name]=html
+              print(name,'visible-text characters:',len(' '.join(a.text)),'->',len(' '.join(b.text)))
+          for name,a in parsed.items():
+              for tag,k,h in a.refs:
+                  if k not in ('href','src','poster'):continue
+                  u=urlsplit(h)
+                  if u.scheme or u.netloc:continue
+                  target=root/unquote(u.path) if u.path else root/name
+                  assert target.is_file(),(name,h)
+                  if u.fragment and target.name in parsed:assert unquote(u.fragment) in parsed[target.name].ids,(name,h)
+          case=updated['case-studies.html']
+          for marker in ['17 Agustus','22 hari','30 hari','22 Agustus','1.800','4.800','81,8','160','0,41','1,23','1,56%','0,52%','+201,9%','66,5%','53,8%','15 file Agustus · 2 file September','52 slot','26 unggahan','15 prioritas utama','5 kerangka','39 entri kalender tim','23 Posted','2 Editing','1 Schedule','13 tanpa status','Rp25 juta','Rp60 juta','60 karya','14 kandidat','Periode awal','Periode pembanding','hasil uji belum tersedia']:
+              assert marker.lower() in case.lower(),marker
+          assert case.count('class="impact-bar-group"')==3
+          assert case.count('id="impact"')==case.count('id="output-produksi"')==case.count('id="evaluasi-interaksi"')==1
+          assert case.count('class="output-grid"')==0
+          assert case.count('class="star-steps"')==4
+          for name,html in updated.items():(root/name).write_text(html,encoding='utf-8')
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('Phase 3 passed: duplicate dashboard removed, operational register consolidated, four STAR and resume disclosures simplified; all original IDs, evidence, link destinations, assets and prior data gates preserved.')
           PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
