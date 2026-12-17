@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15 consolidation review
+name: Preview Portfolio V3.15 dashboard review
 on:
   workflow_dispatch:
   push:
@@ -1031,6 +1031,199 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('Phase 3 passed: duplicate dashboard removed, operational register consolidated, four STAR and resume disclosures simplified; all original IDs, evidence, link destinations, assets and prior data gates preserved.')
           PYTHON
+      # Phase 3 approved by portfolio owner on 17 December 2026.
+      # Phase 4 only: dashboard and chart presentation; phase 5 not started.
+      - name: V3.15 phase 4 - executive dashboard and proportional charts
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          from hashlib import sha256
+          from decimal import Decimal, ROUND_HALF_UP
+          from html import escape
+          import re
+          root=Path('_site')
+          pages={p.name:p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          assert set(pages)=={'index.html','resume.html','work.html','case-studies.html','contact.html'}
+          def once(s,old,new):
+              assert s.count(old)==1,(old[:140],s.count(old))
+              return s.replace(old,new,1)
+          def section(s,id):
+              m=re.search(r'<section\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>.*?</section>',s,re.S)
+              assert m,id
+              return m.group()
+          case=pages['case-studies.html']
+          impact=section(case,'impact')
+          evaluation=section(case,'evaluasi-interaksi')
+          oldchart=re.search(r'<div class="study-detail"><div class="impact-layout" style="grid-template-columns:minmax\(0,1fr\)">(<article class="impact-card">.*?</article>)</div></div>',impact,re.S)
+          assert oldchart,'phase 3 consolidated chart not found'
+          old=oldchart.group(1)
+          period=re.search(r'<p>Teman PEPiSUN .*?</p>',old,re.S)
+          insight=re.search(r'<div class="impact-insight">.*?</div>',old,re.S)
+          note=re.search(r'<p class="impact-context">Data harian.*?</p>',old,re.S)
+          assert period and insight and note
+          # Each metric has its own zero-based scale; no mixed units, no trend line.
+          # Displayed report values are unchanged. Percentages from displayed values.
+          metrics=[
+              dict(key='daily',title='Tayangan per hari',a='81.8',b='160',al='81,8',bl='160',scale='200',sl='200',delta='+95,6%',direction='Naik',unit='tayangan/hari',context='Indikator utama untuk periode berbeda durasi.'),
+              dict(key='profile',title='Kunjungan profil per hari',a='0.41',b='1.23',al='0,41',bl='1,23',scale='1.5',sl='1,5',delta='≈ +200%',direction='Naik',unit='kunjungan/hari',context='Perhitungan dari angka tampil.'),
+              dict(key='total',title='Tayangan total',a='1800',b='4800',al='1.800',bl='4.800',scale='5000',sl='5.000',delta='+166,7%',direction='Naik',unit='tayangan',context='Volume total; dipengaruhi durasi pengamatan.'),
+              dict(key='interaction',title='Rasio interaksi',a='1.56',b='0.52',al='1,56%',bl='0,52%',scale='2',sl='2%',delta='≈ −66,7%',direction='Turun',unit='persen',context='Turun 1,04 poin persentase.'),
+          ]
+          def width(value,scale):
+              v=Decimal(value)/Decimal(scale)*100
+              assert Decimal(0)<=v<=Decimal(100)
+              return str(v.quantize(Decimal('0.0001'),rounding=ROUND_HALF_UP))
+          def bar(label,value,shown,scale,kind):
+              w=width(value,scale)
+              return ('<div class="exec-row '+kind+'"><div class="exec-row-label"><span>'+label+'</span><strong>'+shown+'</strong></div>'
+                      '<div class="exec-track" aria-hidden="true"><span class="exec-fill" data-value="'+value+'" data-scale="'+scale+'" style="width:'+w+'%"></span></div></div>')
+          def tile(m):
+              return ('<article class="exec-metric" data-metric="'+m['key']+'"><header class="exec-metric-head"><h4>'+m['title']+'</h4><span class="exec-delta '+('down' if m['direction']=='Turun' else 'up')+'">'+m['direction']+' '+m['delta']+'</span></header>'
+                      +bar('Awal',m['a'],m['al'],m['scale'],'baseline')+bar('Pembanding',m['b'],m['bl'],m['scale'],'comparison')
+                      +'<div class="exec-axis" aria-label="Skala dari nol hingga '+m['sl']+'"><span>0</span><span>'+m['sl']+'</span></div>'
+                      +'<p class="exec-unit">'+m['unit']+' · '+m['context']+'</p></article>')
+          dashboard=('<div class="exec-dashboard"><div class="exec-intro"><div class="exec-eyebrow">TEMAN PEPiSUN / DIGITAL PERFORMANCE</div><h3>Pertumbuhan media sosial</h3>'
+                     +period.group()+'</div><div class="exec-legend"><span><i class="baseline" aria-hidden="true"></i>Periode awal</span><span><i class="comparison" aria-hidden="true"></i>Periode pembanding</span></div>'
+                     +'<div class="exec-grid">'+''.join(tile(m) for m in metrics)+'</div>'
+                     +'<div class="exec-insight">'+insight.group()+'</div><div class="exec-source">'+note.group()
+                     +'<p class="impact-context">Rasio interaksi turun sekitar 66,7% berdasarkan angka tampil; laporan sumber mencatat −66,5%. Selisih dinyatakan sebagai perubahan relatif dan poin persentase, bukan penurunan jumlah interaksi.</p></div></div>')
+          newimpact=once(impact,oldchart.group(),dashboard)
+          # Actual interaction bars now live in the dashboard. Keep only target
+          # cards in the evaluation block, plus its hypothesis and detailed plan.
+          neweval=once(evaluation,'<div><strong>1,56%</strong><span>Periode awal</span></div><div><strong>0,52%</strong><span>Periode pembanding</span></div>','')
+          neweval=once(neweval,'<div class="key-results engagement-metrics">','<div class="exec-target-label">Target historis · bukan hasil aktual</div><div class="key-results engagement-metrics exec-targets">')
+          neweval=once(neweval,'<span>Target rasio interaksi</span>','<span>Target rasio interaksi</span><small>Rancangan 30 hari</small>')
+          neweval=once(neweval,'<span>Target traffic pencarian</span>','<span>Target traffic pencarian</span><small>Rancangan 30 hari</small>')
+          case=once(case,impact,newimpact)
+          case=once(case,evaluation,neweval)
+          css="""<style>
+          #impact .exec-dashboard{--exec-ink:#263f43;--exec-muted:#53666a;--exec-line:#e0e8e3;--exec-base:#899c99;--exec-main:#37665d;box-sizing:border-box;min-width:0;width:100%;background:#fffdf9;border:1px solid #dbe4dc;border-radius:18px;padding:clamp(12px,2.5vw,24px);color:var(--exec-ink)}
+          #impact .exec-dashboard *,#evaluasi-interaksi .exec-targets *{box-sizing:border-box;min-width:0}
+          #impact .exec-intro h3{font-size:clamp(21px,3vw,30px);line-height:1.2;margin:6px 0 10px;color:var(--exec-ink)}
+          #impact .exec-eyebrow{font-size:11px;letter-spacing:.08em;font-weight:700;color:#37665d;overflow-wrap:anywhere}
+          #impact .exec-intro p,#impact .exec-source p{font-size:13px;line-height:1.65;color:var(--exec-muted);margin:0;overflow-wrap:anywhere}
+          #impact .exec-legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin:20px 0 14px;font-size:12px;color:var(--exec-muted)}
+          #impact .exec-legend span{display:flex;align-items:center;gap:7px}
+          #impact .exec-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--exec-base)}
+          #impact .exec-legend i.comparison{background:var(--exec-main)}
+          #impact .exec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+          #impact .exec-metric{min-width:0;display:flex;flex-direction:column;padding:clamp(12px,2vw,18px);border:1px solid var(--exec-line);border-radius:14px;background:white;box-shadow:none}
+          #impact .exec-metric-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;margin:0 0 14px}
+          #impact .exec-metric-head h4{font-size:15px;line-height:1.35;margin:0;font-weight:700;color:var(--exec-ink)}
+          #impact .exec-delta{font-size:12px;font-weight:700;line-height:1.4;white-space:normal}
+          #impact .exec-delta.up{color:#285e4c}
+          #impact .exec-delta.down{color:#985044}
+          #impact .exec-row{display:block;margin:0 0 10px}
+          #impact .exec-row-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 5px;color:var(--exec-muted);font-size:12px}
+          #impact .exec-row-label strong{font-variant-numeric:tabular-nums;font-size:16px;color:var(--exec-ink);line-height:1.3;overflow-wrap:anywhere}
+          #impact .exec-row.comparison .exec-row-label strong{font-size:clamp(19px,2.7vw,25px)}
+          #impact .exec-track{display:block;height:12px;width:100%;background:#edf1ee;border-radius:3px;overflow:hidden}
+          #impact .exec-fill{display:block;height:100%;background:var(--exec-base);border-radius:3px;max-width:100%}
+          #impact .exec-row.comparison .exec-fill{background:var(--exec-main)}
+          #impact .exec-axis{display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums;color:var(--exec-muted);border-top:1px solid var(--exec-line);padding-top:5px}
+          #impact .exec-unit{font-size:12px;color:var(--exec-muted);line-height:1.5;margin:10px 0 0;overflow-wrap:anywhere}
+          #impact .exec-insight{border-top:1px solid var(--exec-line);margin-top:18px;padding-top:12px}
+          #impact .exec-insight .impact-insight{margin:0;padding:0;background:transparent;border:0}
+          #impact .exec-source{margin-top:12px;padding-top:12px;border-top:1px solid var(--exec-line)}
+          #impact .exec-source p+p{margin-top:5px}
+          #evaluasi-interaksi .exec-target-label{font-size:12px;font-weight:700;color:#775126;margin:8px 0}
+          #evaluasi-interaksi .exec-targets{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+          #evaluasi-interaksi .exec-targets>div{border-style:dashed;min-width:0}
+          @media(max-width:680px){#impact .exec-grid{grid-template-columns:minmax(0,1fr)}}
+          @media(max-width:420px){#evaluasi-interaksi .exec-targets{grid-template-columns:minmax(0,1fr)}}
+          </style>"""
+          case=once(case,'</head>',css+'</head>')
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids=[];self.refs=[];self.controls=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  for k in ('href','src','poster','data-video'):
+                      if k in a:self.refs.append((tag,k,a[k]))
+                  for k in ('data-case','aria-controls'):
+                      if k in a:self.controls.append((tag,k,a[k]))
+          def audit(s):
+              a=Audit();a.feed(s);return a
+          for name,before in pages.items():
+              html=case if name=='case-studies.html' else before
+              html=once(html,'3.15-consolidation-review','3.15-dashboard-review')
+              a,b=audit(before),audit(html)
+              assert Counter(a.ids)==Counter(b.ids),(name,'anchor changed')
+              assert Counter(a.refs)==Counter(b.refs),(name,'link changed')
+              assert Counter(a.controls)==Counter(b.controls),(name,'control changed')
+              assert 'content="noindex,nofollow" name="robots"' in html
+              if name!='case-studies.html':assert html.replace('3.15-dashboard-review','3.15-consolidation-review')==before
+              (root/name).write_text(html,encoding='utf-8')
+          assert case.count('class="exec-metric"')==4
+          assert case.count('class="exec-fill"')==8
+          assert case.count('class="impact-bar-group"')==0
+          assert 'Target historis · bukan hasil aktual' in case
+          for m in metrics:
+              for k in ('al','bl','delta','sl'):assert m[k] in newimpact,(m['key'],k)
+          for marker in ['17 Agustus','22 hari','30 hari','22 Agustus','+201,9%','66,5%','1,04 poin persentase','Periode awal','Periode pembanding','Data harian belum tersedia']:
+              assert marker in newimpact,marker
+          assert 'Hasil aktual uji 30 hari belum tersedia' in neweval
+          assert '≥0,8%' in neweval and '≥2%' in neweval
+          for id in ('output-produksi','leadership','metodologi','work'):
+              assert section(case,id)==section(pages['case-studies.html'],id),id
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('Phase 4 passed: four metric cards; eight independently scaled zero-based bars; separate historical targets; original anchors, links, evidence and previous gates preserved.')
+          for m in metrics:print(m['key'],m['a'],m['b'],'scale',m['scale'],'widths',width(m['a'],m['scale']),width(m['b'],m['scale']))
+          PYTHON
+      - name: V3.15 phase 4 - responsive Chromium dashboard test
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME"
+          export CHROME
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory _site >/tmp/portfolio-http.log 2>&1 &
+          SERVER=$!
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --remote-debugging-port=9222 --user-data-dir=/tmp/portfolio-v315-chrome about:blank >/tmp/portfolio-chrome.log 2>&1 &
+          BROWSER=$!
+          trap 'kill "$SERVER" "$BROWSER" 2>/dev/null || true' EXIT
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {setTimeout as sleep} from 'node:timers/promises';
+          let tabs;
+          for(let i=0;i<80;i++){
+            try{tabs=await (await fetch('http://127.0.0.1:9222/json/list')).json();if(tabs.length)break}catch{}
+            await sleep(250);
+          }
+          assert(tabs?.length,'Chromium unavailable');
+          const tab=tabs.find(t=>t.type==='page');
+          const ws=new WebSocket(tab.webSocketDebuggerUrl);
+          await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
+          let id=0;const pending=new Map();
+          ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);const p=pending.get(msg.id);if(p){pending.delete(msg.id);msg.error?p.reject(Error(JSON.stringify(msg.error))):p.resolve(msg.result)}});
+          async function cmd(method,params={}){return new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}))})}
+          await cmd('Page.enable');
+          await cmd('Runtime.enable');
+          for(const w of [320,390,768,1440]){
+            await cmd('Emulation.setDeviceMetricsOverride',{width:w,height:900,deviceScaleFactor:1,mobile:false});
+            await cmd('Page.navigate',{url:'http://127.0.0.1:8765/case-studies.html?viewport='+w+'#impact'});
+            let ready=false;
+            for(let i=0;i<60;i++){
+              const r=await cmd('Runtime.evaluate',{expression:"document.readyState==='complete' && location.search==='?viewport="+w+"' && !!document.querySelector('.exec-dashboard')",returnByValue:true});
+              if(r.result.value){ready=true;break}await sleep(150);
+            }
+            assert(ready,'page did not load '+w);
+            const r=await cmd('Runtime.evaluate',{returnByValue:true,expression:JSON.stringify("")&&"(()=>{const d=document.querySelector('.exec-dashboard'), g=d.querySelector('.exec-grid'), tiles=[...g.querySelectorAll('.exec-metric')], bars=[...g.querySelectorAll('.exec-fill')], target=document.querySelector('.exec-targets');return {viewport:innerWidth,cols:getComputedStyle(g).gridTemplateColumns.split(' ').length,overflow:d.scrollWidth>d.clientWidth+2,gridOverflow:g.scrollWidth>g.clientWidth+2,tiles:tiles.length,cardOverflow:tiles.some(e=>e.scrollWidth>e.clientWidth+2),targetOverflow:target.scrollWidth>target.clientWidth+2,barErrors:bars.map(e=>Math.abs(e.getBoundingClientRect().width-e.parentElement.getBoundingClientRect().width*Number(e.dataset.value)/Number(e.dataset.scale))),barCount:bars.length}})()"});
+            const v=r.result.value;assert(v,'layout evaluation failed');
+            assert.equal(v.viewport,w);assert.equal(v.tiles,4);assert.equal(v.barCount,8);
+            assert.equal(v.cols,w<=680?1:2);
+            assert(!v.overflow&&!v.gridOverflow&&!v.cardOverflow&&!v.targetOverflow,JSON.stringify(v));
+            assert(v.barErrors.every(x=>x<=1.2),JSON.stringify(v));
+            console.log('Dashboard viewport '+w+'px PASS: '+v.cols+' columns, no component overflow, proportional bar widths, target cards visible.');
+          }
+          ws.close();
+          NODE
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
