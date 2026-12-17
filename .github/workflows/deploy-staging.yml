@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15 dashboard review
+name: Preview Portfolio V3.15 architecture review
 on:
   workflow_dispatch:
   push:
@@ -1184,7 +1184,130 @@ jobs:
           print('Phase 4 passed: four metric cards; eight independently scaled zero-based bars; separate historical targets; original anchors, links, evidence and previous gates preserved.')
           for m in metrics:print(m['key'],m['a'],m['b'],'scale',m['scale'],'widths',width(m['a'],m['scale']),width(m['b'],m['scale']))
           PYTHON
-      - name: V3.15 phase 4 - responsive Chromium dashboard test
+      # Phase 4 (including Boost Ads vs organic context) approved by portfolio owner on 17 December 2026.
+      # Phase 5: case-study architecture only; leadership content changes belong to phase 6.
+      - name: V3.15 phase 5 - hiring manager reading architecture
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          from hashlib import sha256
+          from urllib.parse import urlsplit, unquote
+          import re
+          root=Path('_site')
+          pages={p.name:p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+          assert set(pages)=={'index.html','resume.html','work.html','case-studies.html','contact.html'}
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          def once(s,old,new):
+              assert s.count(old)==1,(old[:120],s.count(old))
+              return s.replace(old,new,1)
+          def section(s,id):
+              m=re.search(r'<section\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>.*?</section>',s,re.S)
+              assert m,id
+              return m.group()
+          before=pages['case-studies.html']
+          case=before
+          previous_order=['riwayat-iklan','impact','output-produksi','evaluasi-interaksi','work','leadership','metodologi']
+          order=['riwayat-iklan','impact','evaluasi-interaksi','output-produksi','leadership','work','metodologi']
+          old_sections={id:section(case,id) for id in previous_order}
+          # Only reorder existing complete sections. No duplicated data, no altered metrics.
+          start=case.index(old_sections[previous_order[0]])
+          end=case.index(old_sections[previous_order[-1]])+len(old_sections[previous_order[-1]])
+          region=case[start:end]
+          assert re.sub(r'\s+','',region)==re.sub(r'\s+','',''.join(old_sections[id] for id in previous_order)), 'unexpected intervening markup'
+          case=case[:start]+''.join(old_sections[id] for id in order)+case[end:]
+          # Explicit reading map before the first case. No new numerical claims.
+          links=[
+              ('riwayat-iklan','Pengalaman profesional','Peran, tanggung jawab dan hasil utama'),
+              ('impact','Performa digital','Dashboard dan indikator akun'),
+              ('evaluasi-interaksi','Analisis interaksi','Konteks distribusi dan rencana optimasi'),
+              ('output-produksi','Operasional','Perencanaan, riset dan realisasi'),
+              ('leadership','Kepemimpinan','Koordinasi tim dan rancangan sistem'),
+              ('work','Proyek pilihan','Kontribusi dan dokumentasi karya'),
+              ('metodologi','Sumber dan metodologi','Definisi, periode dan batasan data'),
+          ]
+          reading='<div class="case-reading" role="navigation" aria-label="Panduan membaca studi kasus"><h2>Jelajahi studi kasus</h2><p>Mulai dari pengalaman profesional, lalu telusuri analisis dan bukti yang relevan dengan kebutuhan posisi.</p><div class="case-reading-grid">'+''.join('<a href="#'+id+'"><strong>'+title+'</strong><small>'+desc+'</small></a>' for id,title,desc in links)+'</div></div>'
+          case=once(case,old_sections['riwayat-iklan'],reading+old_sections['riwayat-iklan'])
+          business=section(case,'riwayat-iklan')
+          changed=once(business,'<h2>Empat studi kasus profesional.</h2>','<h2>Empat studi kasus profesional.</h2>')
+          changed=once(changed,'Hasil utama terlebih dahulu. Buka rincian untuk melihat konteks dan bukti.','Hasil utama disajikan terlebih dahulu, dilanjutkan dengan situasi, tanggung jawab, tindakan dan rincian hasil serta bukti.')
+          # Make each STAR card self-explanatory without moving or copying evidence.
+          for id in ('cahaya','silindo','nuansa','jc-sticker'):
+              m=re.search(r'<article class="business-case" id="'+id+r'">.*?</article>',changed,re.S)
+              assert m,id
+              orig=m.group()
+              item=once(orig,'<div class="star-outcomes key-results">','<h4 class="case-result-label">Hasil utama</h4><div class="star-outcomes key-results">')
+              item=once(item,'<div class="star-steps">','<h4 class="case-result-label">Konteks &amp; kontribusi saya</h4><div class="star-steps">')
+              item=once(item,'<b>Tugas</b>','<b>Peran</b>')
+              item=once(item,'<summary>Rincian hasil, kontribusi &amp; bukti</summary>','<summary>Rincian hasil, kontribusi &amp; bukti</summary>')
+              changed=once(changed,orig,item)
+          case=once(case,business,changed)
+          # Name the project list unambiguously; preserve the six existing cards.
+          work=section(case,'work')
+          case=once(case,work,once(work,'<h2>Proyek &amp; kontribusi</h2>','<h2>Proyek pilihan &amp; dokumentasi</h2>'))
+          css="""<style>
+          main .case-reading{box-sizing:border-box;min-width:0;margin:0 0 24px;padding:clamp(12px,2.5vw,22px);border:1px solid #dbe4dc;border-radius:16px;background:#fffdf9;color:#263f43}
+          main .case-reading h2{font-size:clamp(19px,2.5vw,24px);line-height:1.25;margin:0 0 5px}
+          main .case-reading p{font-size:13px;line-height:1.6;color:#53666a;margin:0 0 12px}
+          main .case-reading-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+          main .case-reading-grid a{display:flex;flex-direction:column;min-width:0;gap:3px;padding:10px 12px;border:1px solid #e0e8e3;border-radius:10px;background:white;color:#263f43;text-decoration:none;overflow-wrap:anywhere;line-height:1.4}
+          main .case-reading-grid a strong{font-size:13px;color:#37665d}
+          main .case-reading-grid a small{font-size:11px;color:#53666a}
+          main .case-reading-grid a:hover,main .case-reading-grid a:focus-visible{border-color:#37665d;outline:2px solid #37665d;outline-offset:2px}
+          #riwayat-iklan .case-result-label{font-size:12px;line-height:1.35;letter-spacing:.02em;color:#53666a;margin:14px 0 5px;font-weight:700}
+          #riwayat-iklan .star-outcomes{margin-top:6px}
+          #riwayat-iklan .star-steps{margin-top:6px}
+          #riwayat-iklan,#impact,#evaluasi-interaksi,#output-produksi,#leadership,#work,#metodologi{scroll-margin-top:100px}
+          @media(max-width:760px){main .case-reading-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+          @media(max-width:420px){main .case-reading-grid{grid-template-columns:minmax(0,1fr)}}
+          </style>"""
+          case=once(case,'</head>',css+'</head>')
+          # Preserve all approved analytic, operations, leadership and methodology
+          # sections byte-for-byte, even though their reading order changes.
+          for id in ('impact','evaluasi-interaksi','output-produksi','leadership','metodologi'):
+              assert section(case,id)==old_sections[id],id
+          assert [case.index(section(case,id)) for id in order]==sorted(case.index(section(case,id)) for id in order)
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids=[];self.refs=[];self.controls=[];self.text=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  for k in ('href','src','poster','data-video'):
+                      if k in a:self.refs.append((tag,k,a[k]))
+                  for k in ('data-case','aria-controls'):
+                      if k in a:self.controls.append((tag,k,a[k]))
+              def handle_data(self,data):self.text.append(data)
+          def audit(s):
+              a=Audit();a.feed(s);return a
+          a,b=audit(before),audit(case)
+          assert Counter(a.ids)==Counter(b.ids) and len(b.ids)==len(set(b.ids))
+          assert Counter(a.controls)==Counter(b.controls)
+          assert not Counter(a.refs)-Counter(b.refs)
+          assert Counter(b.refs)-Counter(a.refs)==Counter(('a','href','#'+id) for id,_,_ in links)
+          # Compare all visible numeric tokens as a multiset (section order changed).
+          def nums(a):return Counter(re.findall(r'\d+(?:[.,]\d+)*',' '.join(t for t in a.text if not re.search(r'\{[^}]*\}',t))))
+          # CSS adds numeric tokens but the page content itself must not change.
+          def body(s):return s[s.index('<body'):s.index('</body>')]
+          assert nums(audit(body(before)))==nums(audit(body(case))), 'visible numeric values changed'
+          assert case.count('class="business-case"')==4 and case.count('class="star-steps"')==4
+          assert case.count('class="exec-metric"')==4 and case.count('class="exec-fill"')==8
+          assert case.count('class="case-result-label"')==8
+          assert 'tanpa Boost Ads' in case and 'Data pemisahan traffic berbayar dan organik belum tersedia' in case
+          for name,original in pages.items():
+              html=case if name=='case-studies.html' else original
+              html=once(html,'3.15-dashboard-review','3.15-architecture-review')
+              assert 'content="noindex,nofollow" name="robots"' in html
+              (root/name).write_text(html,encoding='utf-8')
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('Phase 5 passed: seven-section reading map; four STAR cards; preserved all numeric content, original anchors, evidence, dashboard, Boost Ads context and leadership sections; 69 files.')
+          print('Reading order:', ' > '.join(order))
+          PYTHON
+      - name: V3.15 phase 4–5 - responsive Chromium dashboard and architecture test
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -1199,11 +1322,11 @@ jobs:
           import assert from 'node:assert/strict';
           import {setTimeout as sleep} from 'node:timers/promises';
           let tabs;
-          for(let i=0;i<80;i++){
+          for(let i=0;i<160;i++){
             try{tabs=await (await fetch('http://127.0.0.1:9222/json/list')).json();if(tabs.length)break}catch{}
             await sleep(250);
           }
-          assert(tabs?.length,'Chromium unavailable');
+          assert(tabs?.length,'Chromium unavailable after startup retries');
           const tab=tabs.find(t=>t.type==='page');
           const ws=new WebSocket(tab.webSocketDebuggerUrl);
           await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
@@ -1228,6 +1351,13 @@ jobs:
             assert(!v.overflow&&!v.gridOverflow&&!v.cardOverflow&&!v.targetOverflow,JSON.stringify(v));
             assert(v.barErrors.every(x=>x<=1.2),JSON.stringify(v));
             console.log('Dashboard viewport '+w+'px PASS: '+v.cols+' columns, no component overflow, proportional bar widths, target cards visible.');
+            const arch=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const ids=['riwayat-iklan','impact','evaluasi-interaksi','output-produksi','leadership','work','metodologi'],sections=ids.map(id=>document.getElementById(id)),nav=document.querySelector('.case-reading'),links=[...nav.querySelectorAll('a')],cards=[...document.querySelectorAll('#riwayat-iklan .business-case')];return {ordered:sections.every((s,i)=>i===0||!!(sections[i-1].compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING)),links:links.map(a=>a.getAttribute('href')),cols:getComputedStyle(nav.querySelector('.case-reading-grid')).gridTemplateColumns.split(' ').length,overflow:nav.scrollWidth>nav.clientWidth+2||links.some(a=>a.scrollWidth>a.clientWidth+2),cards:cards.length,disclosures:cards.every(a=>!!a.querySelector('.business-detail summary')),boost:document.getElementById('evaluasi-interaksi').innerText.includes('tanpa Boost Ads')}})()"});
+            const z=arch.result.value;assert(z,'architecture evaluation failed');
+            assert(z.ordered&&z.cards===4&&z.disclosures&&z.boost&&!z.overflow,JSON.stringify(z));
+            assert.deepEqual(z.links,['#riwayat-iklan','#impact','#evaluasi-interaksi','#output-produksi','#leadership','#work','#metodologi']);
+            assert.equal(z.cols,w<=420?1:w<=760?2:3);
+            console.log('Architecture viewport '+w+'px PASS: seven valid navigation anchors, section order, four case disclosures, Boost Ads context and no reading-map overflow.');
+
           }
           ws.close();
           NODE
