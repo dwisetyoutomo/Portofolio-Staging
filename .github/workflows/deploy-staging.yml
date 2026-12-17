@@ -1,7 +1,10 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.13 RC1
+name: Preview Portfolio V3.15 editorial review
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - review/v3.15-case-studies-editorial
 permissions:
   contents: read
 concurrency:
@@ -9,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'dwisetyoutomo/Portofolio-Staging' && github.ref == 'refs/heads/main'
+    if: github.repository == 'dwisetyoutomo/Portofolio-Staging' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/review/v3.15-case-studies-editorial')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -680,7 +683,7 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('RC6 static SEO/performance/accessibility: 5 pages; '+str(refs)+' local references; metadata, image dimensions, lazy/eager hints, keyboard landmarks, dialog names, one CV, unchanged 64 non-HTML files.')
           PYTHON
-      - name: V3.15 review phase 1 - case study editorial and metric labels
+      - name: V3.15 phase 1 - contextual editorial review across five pages
         run: |
           set -euo pipefail
           python3 - <<'PYTHON'
@@ -690,74 +693,95 @@ jobs:
           from hashlib import sha256
           import re
           root=Path('_site')
-          p=root/'case-studies.html'
-          before=p.read_text(encoding='utf-8')
-          html=before
-          # Change only references to the portfolio owner, not KOL candidates.
-          replacements=[
-              ('berdasarkan keterangan kandidat','berdasarkan keterangan saya'),
-              ('Berdasarkan keterangan kandidat','Berdasarkan keterangan saya'),
-              ('berdasarkan konfirmasi kandidat','berdasarkan konfirmasi saya'),
-              ('Berdasarkan konfirmasi kandidat','Berdasarkan konfirmasi saya'),
-              ('Keterangan kandidat','Keterangan saya'),
-              ('keterangan kandidat','keterangan saya'),
-              ('konfirmasi kandidat','konfirmasi saya'),
-              ('Konfirmasi kandidat','Konfirmasi saya'),
-              ('Rencana historis 30 hari saat masa kerja mencakup pengujian hook, CTA dan kata kunci; hasil uji belum tersedia.',
-               'Selama masa kerja, saya menyusun rencana optimasi 30 hari yang mencakup pengujian hook, CTA dan kata kunci; hasil uji belum tersedia.')
-          ]
-          counts={}
-          for old,new in replacements:
-              n=html.count(old)
-              if n:
-                  html=html.replace(old,new)
-                  counts[old]=n
-          assert counts, 'Expected editorial source text not found'
-          assert not re.search(r'(?:keterangan|konfirmasi)\s+kandidat\b',html,re.I)
-          # A comparison of unequal and overlapping periods is not a causal before/after test.
-          # Scope the legend replacement to the account snapshot; do not modify other charts.
-          start=html.find('Snapshot 20 September 2026')
-          if start >= 0:
-              end=html.find('Evaluasi',start)
-              if end >= 0 and end-start < 25000:
-                  section=html[start:end]
-                  revised,n1=re.subn(r'(?<=>)(\s*)Sebelum(\s*)(?=<)',r'\1Periode awal\2',section)
-                  revised,n2=re.subn(r'(?<=>)(\s*)Setelah(\s*)(?=<)',r'\1Periode pembanding\2',revised)
-                  assert (n1,n2) in [(0,0),(1,1)], 'Unexpected comparison legend layout'
-                  html=html[:start]+revised+html[end:]
-                  print('Comparison legend replacements:',n1,n2)
-              else:
-                  print('Review required: account snapshot boundary not found')
-          else:
-              print('Review required: snapshot heading not found')
+          rules={
+            'index.html':[
+              ('Ukuran tim, ROAS dan output SILINDO berdasarkan keterangan kandidat; pengalaman tidak seluruhnya pada jabatan manajerial.','Ukuran tim, ROAS dan hasil produksi SILINDO bersumber dari pengalaman kerja saya. Riwayat karier mencakup peran operasional dan manajerial.'),
+              ('Pola publikasi dan agenda photoshoot berdasarkan keterangan kandidat.','Pola publikasi dan agenda photoshoot bersumber dari pengalaman pengelolaan saya.'),
+            ],
+            'resume.html':[
+              ('keterangan kandidat, bukan atribusi iklan','berdasarkan pengalaman kerja saya, bukan atribusi iklan'),
+              ('Angka bisnis, ukuran tim dan 60 output berdasarkan keterangan kandidat;','Angka bisnis, ukuran tim dan 60 hasil produksi bersumber dari pengalaman kerja saya;'),
+              ('Lebih dari 10 tahun pengalaman lintas fungsi, dari layanan pelanggan dan operasional hingga e-commerce, pemasaran digital dan pengelolaan tim kreatif. Membangun kanal penjualan, mengatur produksi, dan mengembangkan konten berbantuan AI.','Lebih dari 10 tahun pengalaman lintas fungsi, dari layanan pelanggan dan operasional hingga e-commerce, pemasaran digital dan pengelolaan tim kreatif. Saya membangun kanal penjualan, mengatur produksi, dan mengembangkan konten berbantuan AI.'),
+            ],
+            'work.html':[
+              ('Karya profesional: video AI, kampanye konten, dokumentasi acara dan materi komersial. Dilengkapi eksplorasi film dan animasi pribadi.','Karya profesional saya mencakup video AI, kampanye konten, dokumentasi acara dan materi komersial, serta eksplorasi film dan animasi pribadi.'),
+              ('Peran: mengembangkan alur riset dan tracker untuk Admin KOL.','Peran: saya mengembangkan alur riset dan tracker untuk Admin KOL.'),
+              ('Peran: menyusun kalender kampanye bersama tim sejak Juli.','Peran: saya menyusun kalender kampanye bersama tim sejak Juli.'),
+              ('Peran: menyusun pilar dan kalender.','Peran: saya menyusun pilar dan kalender.'),
+            ],
+            'case-studies.html':[
+              ('Empat contoh pengelolaan tim, pemasaran dan operasional, dengan hasil serta sumber data.','Empat contoh kontribusi saya dalam pengelolaan tim, pemasaran dan operasional, beserta hasil dan sumber data.'),
+              ('Frekuensi photoshoot berdasarkan keterangan kandidat;','Frekuensi photoshoot bersumber dari pengalaman pengelolaan saya;'),
+              ('<small>Keterangan kandidat</small>','<small>Pengalaman pengelolaan</small>'),
+              ('60 output individu berdasarkan konfirmasi kandidat;','60 hasil produksi individu berdasarkan catatan pengalaman saya;'),
+              ('ROAS dan omzet berdasarkan keterangan kandidat;','ROAS dan omzet bersumber dari pengalaman kerja saya;'),
+              ('Volume pesanan berdasarkan keterangan kandidat;','Volume pesanan bersumber dari pengalaman operasional saya;'),
+              ('Laporan September dan keterangan kandidat.','Laporan September dan pengalaman pengelolaan saya.'),
+              ('60 output kreatif dibuat sendiri berdasarkan konfirmasi kandidat.','Saya menghasilkan 60 karya kreatif secara individu berdasarkan catatan pengalaman kerja.'),
+              ('Keterangan kandidat; ROAS dan omzet belum diverifikasi independen.','ROAS dan omzet bersumber dari pengalaman kerja saya; belum diverifikasi secara independen.'),
+              ('Keterangan kandidat; data iklan dan omzet belum diverifikasi independen.','Data iklan dan omzet bersumber dari pengalaman kerja saya; belum diverifikasi secara independen.'),
+              ('Menurut pengamatan kandidat,','Menurut pengamatan saya,'),
+              ('Angka bisnis, anggaran, ROAS, ukuran tim dan output SILINDO berdasarkan keterangan kandidat;','Angka bisnis, anggaran, ROAS, ukuran tim dan hasil produksi SILINDO bersumber dari pengalaman kerja saya;'),
+              ('Data pertumbuhan pengikut, jadwal publikasi, variasi konten, penggunaan Radar dan frekuensi photoshoot berdasarkan keterangan kandidat.','Data pertumbuhan pengikut, jadwal publikasi, variasi konten, penggunaan Radar dan frekuensi photoshoot bersumber dari pengalaman pengelolaan saya.'),
+              ('Rencana historis 30 hari saat masa kerja mencakup pengujian hook, CTA dan kata kunci; hasil uji belum tersedia.','Selama masa kerja, saya menyusun rencana optimasi 30 hari yang mencakup pengujian hook, CTA dan kata kunci; hasil uji belum tersedia.'),
+              ('Brief historis 30 hari — bukan program aktif','Rencana optimasi 30 hari selama masa kerja — bukan program aktif'),
+              ('Rincian rencana historis 30 hari (belum ada hasil aktual)','Rincian rencana optimasi 30 hari (belum ada hasil aktual)'),
+              ('Evaluasi historis rasio interaksi','Analisis rasio interaksi'),
+              ('Target evaluasi historis','Target evaluasi selama masa kerja'),
+              ('Catatan metodologi','Sumber data dan metodologi'),
+              ('<strong>Evaluasi &amp; tindak lanjut</strong>','<strong>Analisis &amp; strategi optimasi</strong>'),
+              ('<div class="impact-legend"><span><i></i>Sebelum</span><span><i></i>Setelah</span></div>','<div class="impact-legend"><span><i></i>Periode awal</span><span><i></i>Periode pembanding</span></div>'),
+              ('<b>Tugas</b> Mengatur produksi dan koordinasi 6 anggota tim untuk tiga brand.','<b>Tugas</b> Saya bertanggung jawab mengatur produksi dan koordinasi 6 anggota tim untuk tiga brand.'),
+              ('<b>Tugas</b> Menghasilkan materi kreatif selama periode freelance.','<b>Tugas</b> Saya bertanggung jawab menghasilkan materi kreatif selama periode freelance.'),
+              ('<b>Tugas</b> Mengembangkan toko Shopee dan mendukung operasional produksi.','<b>Tugas</b> Saya bertanggung jawab mengembangkan toko Shopee dan mendukung operasional produksi.'),
+              ('<b>Tugas</b> Mengoordinasikan alur order, desain, produksi dan 10 anggota tim.','<b>Tugas</b> Saya bertanggung jawab mengoordinasikan alur order, desain, produksi dan 10 anggota tim.'),
+            ],
+            'contact.html':[
+              ('Terbuka untuk peluang di strategi konten, kepemimpinan kreatif, produksi video AI, pemasaran digital dan e-commerce.','Saya terbuka untuk peluang di bidang manajemen, operasional bisnis, pemasaran digital, e-commerce, kepemimpinan kreatif dan produksi video berbantuan AI.'),
+              ('Terbuka untuk kesempatan kerja di Salatiga, Kabupaten Semarang, Kota Semarang, Solo dan sekitarnya, maupun remote.','Saya terbuka untuk kesempatan kerja di Salatiga, Kabupaten Semarang, Kota Semarang, Solo dan sekitarnya, maupun remote.'),
+            ],
+          }
           class Audit(HTMLParser):
               def __init__(self):
                   super().__init__()
-                  self.refs=[]; self.ids=[]; self.text=[]
+                  self.structure=[]; self.text=[]
               def handle_starttag(self,tag,attrs):
-                  for k,v in attrs:
-                      if k in ('href','src','poster','data-video','data-case'): self.refs.append((tag,k,v))
-                      if k=='id': self.ids.append(v)
+                  self.structure.append((tag,tuple((k,v) for k,v in attrs if not(tag=='meta' and k=='content' and dict(attrs).get('name')=='portfolio-version'))))
+              def handle_endtag(self,tag):
+                  self.structure.append(('/'+tag,()))
               def handle_data(self,data):
                   self.text.append(data)
-          a,b=Audit(),Audit()
-          a.feed(before); b.feed(html)
-          assert Counter(a.refs)==Counter(b.refs)
-          assert Counter(a.ids)==Counter(b.ids)
-          assert re.findall(r'\d+(?:[.,]\d+)*',' '.join(a.text))==re.findall(r'\d+(?:[.,]\d+)*',' '.join(b.text)), 'Numeric content changed'
-          assert len(b.ids)==len(set(b.ids))
-          assert '22 Agustus' in html and '1,56%' in html and '0,52%' in html
-          assert before.count('3.14-rc6-staging')==1
-          html=html.replace('3.14-rc6-staging','3.15-editorial-review')
-          preserved={f:sha256(f.read_bytes()).hexdigest() for f in root.rglob('*') if f.is_file() and f!=p}
-          p.write_text(html,encoding='utf-8')
-          assert all(sha256(f.read_bytes()).hexdigest()==h for f,h in preserved.items())
-          print('Editorial replacements:',counts)
-          print('Remaining candidate terminology for manual review:')
-          for match in re.finditer(r'\bkandidat\b', ' '.join(b.text),re.I):
-              s=' '.join(b.text)
-              print(s[max(0,match.start()-45):match.end()+45])
-          print('Phase 1 complete: source values, dates, references, IDs and other pages preserved.')
+          assert {p.name for p in root.glob('*.html')}==set(rules)
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          for name,changes in rules.items():
+              p=root/name
+              before=p.read_text(encoding='utf-8')
+              html=before
+              for old,new in changes:
+                  assert html.count(old)==1,(name,old,html.count(old))
+                  html=html.replace(old,new,1)
+              assert before.count('3.14-rc6-staging')==1
+              html=html.replace('3.14-rc6-staging','3.15-editorial-review')
+              a,b=Audit(),Audit()
+              a.feed(before); b.feed(html)
+              assert a.structure==b.structure,(name,'structure changed')
+              oldtext,newtext=' '.join(a.text),' '.join(b.text)
+              assert re.findall(r'\d+(?:[.,]\d+)*',oldtext)==re.findall(r'\d+(?:[.,]\d+)*',newtext),(name,'numeric data changed')
+              assert not re.search(r'(?:keterangan|konfirmasi|pengamatan|kontribusi)\s+kandidat\b',newtext,re.I),(name,'third-person self-reference')
+              old_candidates=re.findall(r'\bkandidat\b',oldtext,re.I)
+              expected_remaining={'index.html':1,'resume.html':2,'work.html':1,'case-studies.html':7,'contact.html':0}
+              remaining=list(re.finditer(r'\bkandidat\b',newtext,re.I))
+              assert len(remaining)==expected_remaining[name],(name,'unexpected candidate count',len(remaining))
+              for match in remaining:
+                  print('Retained third-party candidate context:',newtext[max(0,match.start()-45):match.end()+45])
+              assert 'content="noindex,nofollow" name="robots"' in html
+              if name=='case-studies.html':
+                  assert all(m in html for m in ('22 Agustus','1,56%','0,52%','Periode awal','Periode pembanding'))
+              p.write_text(html,encoding='utf-8')
+              print(name,':',len(changes),'contextual editorial changes; numbers and HTML structure preserved')
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('Phase 1 editorial quality gate passed: five pages; all non-HTML files unchanged.')
           PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
