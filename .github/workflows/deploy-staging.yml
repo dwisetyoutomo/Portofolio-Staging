@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15 leadership review
+name: Preview Portfolio V3.15 operational review
 on:
   workflow_dispatch:
   push:
@@ -1405,7 +1405,132 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('Phase 6 passed: three distinct responsibility scopes; four documented management practices; five unchanged proposed framework cards; no private staff data; all approved sections and 69 files preserved.')
           PYTHON
-      - name: V3.15 phase 4–6 - responsive Chromium dashboard architecture and leadership test
+      # Phase 6 approved by portfolio owner on 17 December 2026.
+      # Phase 7 only: operational performance; source methodology review remains phase 8.
+      - name: V3.15 phase 7 - operational performance and evidence separation
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          from hashlib import sha256
+          import re
+          root=Path('_site')
+          pages={p.name:p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+          assert set(pages)=={'index.html','resume.html','work.html','case-studies.html','contact.html'}
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          def once(s,old,new):
+              assert s.count(old)==1,(old[:160],s.count(old))
+              return s.replace(old,new,1)
+          def section(s,id):
+              m=re.search(r'<section\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>.*?</section>',s,re.S)
+              assert m,id
+              return m.group()
+          before=pages['case-studies.html']
+          old=section(before,'output-produksi')
+          # Source: September internal report PDF pages 4-5, 7-8, 11-12.
+          # Calendar statuses are snapshot counts, not actual account publication.
+          # SKU observations are audit findings, not verified improvements.
+          # Never publish individual staff names, scores, or KOL identities.
+          assert sum([18,13,13,8])==52 and sum([2,1,49])==52
+          assert 8+7==15 and 1+1==2 and 15+2==17 and 9+8==17
+          assert 18+17==35 and 15+20==35
+          assert 15+26+17==58
+          def bar(parts,total,label):
+              assert sum(n for _,n,_ in parts)==total
+              return '<div class="op-stack" aria-label="'+label+'" role="img">'+''.join('<span data-count="'+str(n)+'" data-total="'+str(total)+'" class="'+style+'" style="width:'+str(round(n/total*100,6))+'%"></span>' for _,n,style in parts)+'</div><div class="op-legend">'+''.join('<span><i class="'+style+'" aria-hidden="true"></i>'+title+' <b>'+str(n)+'</b></span>' for title,n,style in parts)+'</div>'
+          def stat(value,label,detail):
+              return '<div class="op-stat"><strong>'+value+'</strong><span>'+label+'</span><small>'+detail+'</small></div>'
+          def panel(key,label,title,content):
+              return '<article class="op-panel" data-op="'+key+'"><span class="op-label">'+label+'</span><h3>'+title+'</h3>'+content+'</article>'
+          plan=panel('plan','RENCANA · SNAPSHOT KALENDER','Perencanaan konten serial PEPiSUN',
+              stat('52','Slot rencana kalender serial','16 September–15 Oktober 2026 · dua slot/hari, Senin–Sabtu')+
+              '<h4>Komposisi empat pilar</h4>'+bar([('Parenting',18,'tone-a'),('Edukasi',13,'tone-b'),('Tips',13,'tone-c'),('Soft selling',8,'tone-d')],52,'Parenting 18, edukasi 13, tips 13, soft selling 8 dari 52 slot')+
+              '<h4>Status kalender per 22 September</h4>'+bar([('Tayang',2,'tone-a'),('Produksi',1,'tone-c'),('Draft',49,'tone-neutral')],52,'2 tayang, 1 produksi, 49 draft dari 52 slot')+
+              '<p>Snapshot kalender revisi, bukan rekap publikasi akun atau tingkat penyelesaian akhir. Pola umum publikasi memiliki cakupan berbeda.</p>')
+          prod=panel('production','HASIL TERCATAT · DUA SUMBER BERBEDA','Produksi &amp; publikasi',
+              '<div class="op-metrics">'+stat('26','Unggahan TikTok Teman PEPiSUN','Pemetaan profil per 27 September 2026')+stat('17','File MP4 tim','15 file Agustus · 2 file September')+stat('3','Carousel Instagram','Inventaris Agustus–September')+'</div>'+
+              '<h4>Inventaris MP4 menurut platform</h4><div class="op-table" role="table" aria-label="Inventaris MP4 per bulan dan platform"><div role="row" class="op-table-head"><span role="columnheader">Periode</span><span role="columnheader">TikTok</span><span role="columnheader">Instagram</span><span role="columnheader">Total</span></div><div role="row"><span role="cell">Agustus</span><span role="cell">8</span><span role="cell">7</span><span role="cell">15</span></div><div role="row"><span role="cell">September</span><span role="cell">1</span><span role="cell">1</span><span role="cell">2</span></div><div role="row" class="op-table-total"><span role="cell">Total</span><span role="cell">9</span><span role="cell">8</span><span role="cell">17</span></div></div>'+
+              '<p>File dihitung per versi platform, bukan karya unik. Publikasi, MP4 dan carousel tidak dijumlahkan, serta bukan klaim produksi individu.</p>')
+          audit_panel=panel('audit','AUDIT TERDOKUMENTASI','Audit katalog &amp; prioritas pembenahan Pepico',
+              stat('35','SKU diaudit','Judul, deskripsi, atribut, video, hashtag dan ukuran')+
+              '<h4>Ketersediaan video produk</h4>'+bar([('Memiliki video',18,'tone-a'),('Belum',17,'tone-neutral')],35,'18 SKU memiliki video, 17 belum')+
+              '<h4>Kelengkapan lima hashtag</h4>'+bar([('Lengkap',15,'tone-a'),('Belum',20,'tone-neutral')],35,'15 SKU memiliki lima hashtag, 20 belum')+
+              '<p><b>8 deskripsi ukuran</b> ditandai untuk perapian. Naskah SEO dan prioritas pembenahan disusun; pelengkapan video masih berjalan pada sebagian SKU. Dampak pada peringkat, traffic, retur dan penjualan belum diukur.</p>')
+          kol=panel('kol','RISET · BUKAN KERJA SAMA','Pemetaan KOL &amp; affiliate Jawa Timur',
+              stat('58','Kandidat KOL dipetakan','PEPiSUN · pembaruan 23 September 2026')+
+              '<h4>Distribusi prioritas screening</h4>'+bar([('A · utama',15,'tone-a'),('B · potensial',26,'tone-b'),('C · cadangan',17,'tone-c')],58,'15 prioritas A, 26 potensial B, 17 cadangan C')+
+              '<p>Seluruh profil pada tracker Mobile masih berstatus belum dihubungi pada snapshot. Hasilnya adalah riset dan shortlist, bukan outreach, kontrak atau penjualan. Contoh workbook KOL Radar tidak ditambahkan ke jumlah ini.</p>')
+          monitor=panel('monitor','MONITORING · BUKAN SKOR PRODUKTIVITAS','Kontrol operasional &amp; pelaporan',
+              stat('5','PIC kreatif dipantau','7–26 September 2026 · snapshot pelaporan')+
+              '<p>Status tugas, pembaruan hasil dan ketersediaan bukti ditinjau. Satuan tugas antarperan berbeda; kelengkapan laporan tidak sama dengan produktivitas atau capaian akhir tim. Tidak dibuat skor gabungan maupun publikasi kinerja personal.</p><p><a class="inline-link" href="#leadership">Lihat sistem kerja ↓</a></p>')
+          new=re.sub(r'<div class="key-results">.*?</section>','<p class="op-context">CGU · Laporan 1–27 September 2026; periode inventaris dan snapshot mengikuti masing-masing sumber.</p><div class="op-grid">'+plan+prod+audit_panel+kol+monitor+'</div><p class="impact-context">Rencana, riset, publikasi dan inventaris memiliki satuan berbeda; tidak dijumlahkan sebagai total produksi.</p></section>',old,count=1,flags=re.S)
+          assert new!=old and new.count('class="op-panel"')==5
+          case=once(before,old,new)
+          css="""<style>
+          #output-produksi .op-context{font-size:13px;color:#53666a;line-height:1.6;margin:0 0 12px}
+          #output-produksi .op-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+          #output-produksi .op-panel{min-width:0;box-sizing:border-box;padding:clamp(13px,2.4vw,20px);border:1px solid #dbe4dc;border-radius:16px;background:#fffdf9;color:#263f43}
+          #output-produksi .op-panel *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+          #output-produksi .op-panel[data-op="monitor"]{grid-column:1/-1}
+          #output-produksi .op-label{font-size:10px;letter-spacing:.05em;font-weight:700;color:#53666a;line-height:1.5;display:block}
+          #output-produksi .op-panel h3{font-size:clamp(18px,2.4vw,23px);line-height:1.3;margin:6px 0 12px}
+          #output-produksi .op-panel h4{font-size:13px;margin:14px 0 6px;line-height:1.4}
+          #output-produksi .op-panel p{font-size:13px;line-height:1.65;margin:10px 0 0;color:#53666a}
+          #output-produksi .op-stat{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid #e0e8e3;background:#fff;border-radius:10px}
+          #output-produksi .op-stat strong{font-size:clamp(24px,3vw,32px);line-height:1.15;color:#37665d;font-variant-numeric:tabular-nums}
+          #output-produksi .op-stat span{font-size:13px;font-weight:700;line-height:1.4}
+          #output-produksi .op-stat small{font-size:11px;line-height:1.5;color:#53666a}
+          #output-produksi .op-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+          #output-produksi .op-stack{display:flex;width:100%;height:14px;border-radius:4px;overflow:hidden;background:#edf1ee}
+          #output-produksi .op-stack span{height:100%;flex:none}
+          #output-produksi .tone-a{background:#37665d}
+          #output-produksi .tone-b{background:#77938b}
+          #output-produksi .tone-c{background:#c1a269}
+          #output-produksi .tone-d{background:#b5c8c0}
+          #output-produksi .tone-neutral{background:#dce2df}
+          #output-produksi .op-legend{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:11px;color:#53666a;margin-top:7px;line-height:1.5}
+          #output-produksi .op-legend span{display:inline-flex;align-items:center;gap:5px}
+          #output-produksi .op-legend i{display:inline-block;flex:none;width:9px;height:9px;border-radius:2px}
+          #output-produksi .op-table{font-size:11px;font-variant-numeric:tabular-nums}
+          #output-produksi .op-table [role=row]{display:grid;grid-template-columns:1.2fr repeat(3,minmax(0,1fr));gap:5px;padding:6px 3px;border-bottom:1px solid #e0e8e3}
+          #output-produksi .op-table [role=row]>span:not(:first-child){text-align:right}
+          #output-produksi .op-table-head,#output-produksi .op-table-total{font-weight:700;color:#263f43}
+          @media(max-width:760px){#output-produksi .op-grid{grid-template-columns:minmax(0,1fr)}}
+          @media(max-width:420px){#output-produksi .op-metrics{grid-template-columns:minmax(0,1fr)}}
+          </style>"""
+          case=once(case,'</head>',css+'</head>')
+          for id in ('riwayat-iklan','impact','evaluasi-interaksi','leadership','work','metodologi'):
+              assert section(case,id)==section(before,id),id
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.ids=[];self.refs=[];self.controls=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  for k in ('href','src','poster','data-video'):
+                      if k in a:self.refs.append((tag,k,a[k]))
+                  for k in ('data-case','aria-controls'):
+                      if k in a:self.controls.append((tag,k,a[k]))
+          def parse(s):
+              a=Audit();a.feed(s);return a
+          a,b=parse(before),parse(case)
+          assert Counter(a.ids)==Counter(b.ids) and len(b.ids)==len(set(b.ids))
+          assert Counter(a.refs)==Counter(b.refs) and Counter(a.controls)==Counter(b.controls)
+          for m in ('52','26','17','3','35','58','5','15 file Agustus · 2 file September','2 tayang, 1 produksi, 49 draft','15 prioritas A','belum dihubungi','tidak dijumlahkan','bukan skor','7–26 September 2026'):
+              assert m.lower() in new.lower(),m
+          assert new.count('class="op-stack"')==5
+          for name,oldpage in pages.items():
+              html=case if name=='case-studies.html' else oldpage
+              html=once(html,'3.15-leadership-review','3.15-operational-review')
+              assert 'content="noindex,nofollow" name="robots"' in html
+              (root/name).write_text(html,encoding='utf-8')
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('Phase 7 passed: five operational panels; source counts reconciled; five proportional breakdowns; plan, publication, inventory, audit, research and monitoring explicitly separated; all approved sections and 69 files preserved.')
+          PYTHON
+      - name: V3.15 phase 4–7 - responsive Chromium portfolio components test
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -1460,6 +1585,13 @@ jobs:
             assert(q.panels===3&&q.scopes===3&&q.actual===4&&q.frameworks===5&&q.frameworkVisible&&q.labels&&!q.overflow,JSON.stringify(q));
             assert.equal(q.scopeCols,w<=520?1:w<=760?2:3);assert.equal(q.actualCols,w<=520?1:2);
             console.log('Leadership viewport '+w+'px PASS: three scopes, four documented practices, five proposed frameworks visible, clear status separation and no component overflow.');
+            const op=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const s=document.getElementById('output-produksi'),g=s.querySelector('.op-grid'),panels=[...g.querySelectorAll('.op-panel')],stacks=[...g.querySelectorAll('.op-stack')],segments=[...g.querySelectorAll('.op-stack>span')];return {panels:panels.map(e=>e.dataset.op),stacks:stacks.length,cols:getComputedStyle(g).gridTemplateColumns.split(' ').length,overflow:[g,...panels,...g.querySelectorAll('.op-stat,.op-table')].some(e=>e.scrollWidth>e.clientWidth+2),errors:segments.map(e=>Math.abs(e.getBoundingClientRect().width-e.parentElement.getBoundingClientRect().width*Number(e.dataset.count)/Number(e.dataset.total))),tableRows:g.querySelectorAll('.op-table [role=row]').length,labels:s.innerText.includes('RENCANA · SNAPSHOT KALENDER')&&s.innerText.includes('RISET · BUKAN KERJA SAMA')&&s.innerText.includes('MONITORING · BUKAN SKOR PRODUKTIVITAS')}})()"});
+            const o=op.result.value;assert(o,'operational evaluation failed');
+            assert.deepEqual(o.panels,['plan','production','audit','kol','monitor']);
+            assert(o.stacks===5&&o.tableRows===4&&o.labels&&!o.overflow,JSON.stringify(o));
+            assert.equal(o.cols,w<=760?1:2);assert(o.errors.every(x=>x<=1.2),JSON.stringify(o));
+            console.log('Operational viewport '+w+'px PASS: five panels, five proportional breakdowns, inventory table, distinct measurement labels and no component overflow.');
+
 
 
           }
