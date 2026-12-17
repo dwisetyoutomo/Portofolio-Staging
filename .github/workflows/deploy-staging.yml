@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15 editorial review
+name: Preview Portfolio V3.15 data integrity review
 on:
   workflow_dispatch:
   push:
@@ -785,6 +785,99 @@ jobs:
           assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('Phase 1 editorial quality gate passed: five pages; all non-HTML files unchanged.')
+          PYTHON
+      # Phase 1 approved by portfolio owner on 17 December 2026.
+      - name: V3.15 phase 2 - data integrity and source reconciliation
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          from hashlib import sha256
+          from decimal import Decimal, ROUND_HALF_UP
+          from datetime import date
+          import re
+          root=Path('_site')
+          # Locked master register 16 Dec and September report PDF pages 7-9.
+          # Daily raw analytics and independent business verification not available.
+          def pct(a,b):
+              return ((Decimal(b)/Decimal(a)-1)*100).quantize(Decimal('0.1'),rounding=ROUND_HALF_UP)
+          for a,b,c in [('1800','4800','166.7'),('81.8','160','95.6'),('0.41','1.23','200.0'),('1.56','0.52','-66.7'),('0.52','0.8','53.8')]:
+              assert pct(a,b)==Decimal(c)
+          assert Decimal('1.56')-Decimal('0.52')==Decimal('1.04')
+          a,b,c,d=date(2026,8,1),date(2026,8,22),date(2026,8,22),date(2026,9,20)
+          assert (b-a).days+1==22 and (d-c).days+1==30 and b==c and a<date(2026,8,17)<=b
+          assert 2+1+49==52 and 18+13+13+8==52
+          assert 8+7==15 and 1+1==2 and 15+2==17 and 9+8==17
+          assert 23+2+1+13==39
+          rules={
+            'index.html':[
+              ('Pola publikasi dan agenda photoshoot bersumber dari pengalaman pengelolaan saya.','Pola publikasi dan agenda photoshoot bersumber dari pengalaman pengelolaan saya, bukan rekap realisasi harian.'),
+            ],
+            'resume.html':[
+              ('Pola publikasi 6 konten/hari, interval 2 jam,','Pola publikasi 6 konten/hari, interval 2 jam (pola umum, bukan realisasi harian atau khusus kalender serial PEPiSUN),'),
+              ('Pada akun pendamping baru, pengikut berkembang dari 0 menjadi 50.','Pada akun pendamping baru, pengikut berkembang dari 0 menjadi 50 menurut pengalaman pengelolaan saya; periode pengukuran pengikut belum tercatat.'),
+              ('Rata-rata tayangan harian pada snapshot 20 September meningkat dari 81,8 menjadi 160;','Rata-rata tayangan harian pada snapshot 20 September meningkat dari 81,8 menjadi 160; kedua periode berbeda durasi dan beririsan pada tanggal batas.'),
+              ('Kalender tim Juni–Juli mencatat 39 entri dan 23 publikasi; bukan hasil individu.','Kalender tim Juni–Juli mencatat 39 entri dan 23 berstatus Posted pada snapshot; bukan hasil individu atau rekap akhir.'),
+              ('ROAS kampanye 6x; omzet toko Rp25 juta/bulan','ROAS kampanye 6x (pendapatan teratribusi iklan dibagi biaya iklan, bukan laba); omzet toko Rp25 juta/bulan'),
+            ],
+            'work.html':[
+              ('52 slot rencana, dengan 2 Tayang, 1 Produksi, 49 Draft pada snapshot 22 September. Bukan 26 publikasi akun.','52 slot rencana serial (dua slot per hari Senin–Sabtu), dengan 2 Tayang, 1 Produksi, 49 Draft pada snapshot 22 September. Berbeda dari 26 publikasi akun yang tercatat hingga akhir periode laporan.'),
+              ('Contoh 14 kandidat; belum ada outreach atau negosiasi saat pendataan.','Contoh 14 kandidat pada workbook screening; tidak dijumlahkan dengan pemetaan KOL keseluruhan. Belum ada outreach atau negosiasi saat pendataan.'),
+            ],
+            'case-studies.html':[
+              ('Pola publikasi 6 konten/hari setiap 2 jam;','Pola publikasi 6 konten/hari setiap 2 jam (pola umum menurut pengalaman kerja, bukan rekap realisasi harian);'),
+              ('<small>15 Agustus · 2 September</small>','<small>15 file Agustus · 2 file September</small>'),
+              ('52 slot adalah rencana; 26 unggahan akun adalah realisasi tercatat per 27 September.','52 slot adalah rencana kalender serial; 26 unggahan akun adalah publikasi tercatat per 27 September, bukan jumlah produksi individu atau realisasi kalender serial.'),
+              ('Akun TikTok pendamping brand dibangun dari 0 hingga 50 pengikut.','Akun TikTok pendamping brand dibangun dari 0 hingga 50 pengikut berdasarkan pengalaman pengelolaan saya; periode pengukuran pengikut belum tercatat.'),
+              ('Snapshot 20 September 2026: periode 1–22 Agustus vs 22 Agustus–20 September; tanggal 22 Agustus tercantum pada kedua rentang.','Teman PEPiSUN · Snapshot 20 September 2026: periode 1–22 Agustus (22 hari) vs 22 Agustus–20 September (30 hari); tanggal 22 Agustus tercantum pada kedua rentang. Rata-rata harian lebih tepat untuk membandingkan durasi berbeda. Periode awal juga mencakup awal masa kerja saya (17 Agustus); perbandingan ini bukan uji sebab-akibat.'),
+              ('Periode sumber: 1–22 Agustus vs 22 Agustus–20 September (tanggal 22 Agustus tercantum pada keduanya).','Periode sumber: 1–22 Agustus vs 22 Agustus–20 September (tanggal 22 Agustus tercantum pada keduanya). Data harian belum tersedia untuk membentuk rentang tanpa irisan.'),
+              ('Kalender PEPiSUN mencakup 52 slot rencana untuk 16 September–15 Oktober, bukan realisasi produksi;','Kalender serial PEPiSUN mencakup 52 slot rencana untuk 16 September–15 Oktober, dua slot per hari Senin–Sabtu; berbeda dari pola publikasi umum dan bukan realisasi produksi;'),
+              ('Inventaris MP4 menghitung versi per platform; unggahan, file dan carousel tidak dijumlahkan.','Inventaris MP4 menghitung versi per platform, bukan jumlah karya unik; unggahan, file dan carousel tidak dijumlahkan.'),
+              ('ROAS dan omzet bersumber dari pengalaman kerja saya; belum diverifikasi secara independen.','ROAS (pendapatan teratribusi iklan dibagi biaya iklan) dan omzet bersumber dari pengalaman kerja saya; belum diverifikasi secara independen. ROAS bukan laba.'),
+              ('39 entri tim; 23 Posted, 2 Editing, 1 Schedule, 13 tanpa status pada dokumen.','39 entri kalender tim; 23 Posted, 2 Editing, 1 Schedule, 13 tanpa status pada snapshot dokumen. Bukan laporan akhir kampanye.'),
+            ],
+            'contact.html':[],
+          }
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.structure=[];self.text=[]
+              def handle_starttag(self,tag,attrs):
+                  self.structure.append((tag,tuple((k,v) for k,v in attrs if not(tag=='meta' and k=='content' and dict(attrs).get('name')=='portfolio-version'))))
+              def handle_endtag(self,tag):
+                  self.structure.append(('/'+tag,()))
+              def handle_data(self,data):
+                  self.text.append(data)
+          assert {p.name for p in root.glob('*.html')}==set(rules)
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          for name,changes in rules.items():
+              p=root/name
+              before=p.read_text(encoding='utf-8')
+              html=before
+              for old,new in changes:
+                  assert html.count(old)==1,(name,old,html.count(old))
+                  html=html.replace(old,new,1)
+              assert html.count('3.15-editorial-review')==1
+              html=html.replace('3.15-editorial-review','3.15-data-integrity-review')
+              a,b=Audit(),Audit()
+              a.feed(before);b.feed(html)
+              assert a.structure==b.structure,(name,'structure changed')
+              t0,t1=' '.join(a.text),' '.join(b.text)
+              n0=Counter(re.findall(r'\d+(?:[.,]\d+)*',t0))
+              n1=Counter(re.findall(r'\d+(?:[.,]\d+)*',t1))
+              assert not n0-n1,(name,'original numeric value removed',n0-n1)
+              assert not re.search(r'(?:keterangan|konfirmasi|pengamatan|kontribusi)\s+kandidat\b',t1,re.I)
+              assert 'content="noindex,nofollow" name="robots"' in html
+              p.write_text(html,encoding='utf-8')
+              print(name,':',len(changes),'data-context corrections; original numeric values and markup retained')
+          case=(root/'case-studies.html').read_text(encoding='utf-8')
+          for m in ['15 file Agustus · 2 file September','1,56%','0,52%','+201,9%','66,5%','Periode awal','Periode pembanding','22 hari','30 hari','17 Agustus','53,8%','52 slot','39 entri kalender tim','5 kerangka']:
+              assert m in case,m
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('Phase 2 passed: source arithmetic, calendar, inventory, overlapping dates, attribution and preserved stage 1; no raw-source verification claim.')
           PYTHON
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
