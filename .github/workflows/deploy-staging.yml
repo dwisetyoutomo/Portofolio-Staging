@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15 architecture review
+name: Preview Portfolio V3.15 leadership review
 on:
   workflow_dispatch:
   push:
@@ -1307,7 +1307,105 @@ jobs:
           print('Phase 5 passed: seven-section reading map; four STAR cards; preserved all numeric content, original anchors, evidence, dashboard, Boost Ads context and leadership sections; 69 files.')
           print('Reading order:', ' > '.join(order))
           PYTHON
-      - name: V3.15 phase 4–5 - responsive Chromium dashboard and architecture test
+      # Phase 5 approved by portfolio owner on 17 December 2026.
+      # Phase 6 only: leadership positioning and evidence boundaries.
+      - name: V3.15 phase 6 - leadership and management evidence
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          from hashlib import sha256
+          import re
+          root=Path('_site')
+          pages={p.name:p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+          assert set(pages)=={'index.html','resume.html','work.html','case-studies.html','contact.html'}
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          def once(s,old,new):
+              assert s.count(old)==1,(old[:160],s.count(old))
+              return s.replace(old,new,1)
+          def section(s,id):
+              m=re.search(r'<section\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>.*?</section>',s,re.S)
+              assert m,id
+              return m.group()
+          before=pages['case-studies.html']
+          original=section(before,'leadership')
+          lead=original
+          # Source: locked master register 16 December 2026; September
+          # performance report PDF pp. 10 and 12 (coordination and monitoring).
+          # Team sizes self-reported; no employee names, scores or internal raw documents.
+          lead=once(lead,'<h2>Sistem manajemen tim</h2>','<h2>Kepemimpinan &amp; sistem manajemen</h2><p>Pengelolaan tim, koordinasi lintas fungsi dan pengembangan cara kerja.</p>')
+          old_overview='<div class="lead-overview"><article><span class="lead-label">KONTRIBUSI TERDOKUMENTASI</span><h3>Koordinasi &amp; pengembangan tim</h3><p>Briefing mingguan, pembagian tugas, review produksi, materi pelatihan AI, serta pelaporan kepada manajemen.</p></article><article><span class="lead-label">OUTPUT EVALUASI</span><h3>5 kerangka kerja dirancang</h3><p>Usulan sistem task, monitoring, evaluasi, koordinasi, dan tindak lanjut. Status: rancangan perbaikan.</p></article></div>'
+          scope='<div class="lm-panel lm-scope"><h3>Lingkup tanggung jawab</h3><p class="lm-intro">Pengalaman kepemimpinan dan kolaborasi lintas fungsi; jumlah personel bukan akumulasi satu tim.</p><div class="lm-grid lm-scope-grid"><article><small>CGU · Manajer Konten</small><strong>6 anggota tim langsung</strong><p>Qaira, PEPiSUN dan Cabidut; dukungan lintas brand Pepico dan Mixue Bringin. Mengatur prioritas, produksi dan koordinasi tim.</p><a href="#cahaya">Studi kasus CGU</a></article><article><small>JC Sticker · Admin E-commerce hingga Manajer</small><strong>10 anggota tim dikoordinasikan</strong><p>Mengoordinasikan order, desain, produksi dan ide penjualan.</p><a href="#jc-sticker">Studi kasus JC Sticker</a></article><article><small>Nuansa · Spesialis E-commerce, Administrasi &amp; Produksi</small><strong>16 orang dalam kolaborasi</strong><p>Lingkup administrasi, e-commerce dan produksi; bukan tim bawahan langsung.</p><a href="#nuansa">Studi kasus Nuansa</a></article></div><p class="lm-note">Lingkup tim dan peran bersumber dari pengalaman kerja saya. Keputusan akhir rekrutmen dan kewenangan formal di luar lingkup ini tidak diklaim.</p></div>'
+          actual='<div class="lm-panel lm-actual"><span class="lm-label">PRAKTIK KERJA TERDOKUMENTASI</span><h3>Koordinasi &amp; pengembangan tim CGU</h3><div class="lm-grid lm-actual-grid"><article><h4>Prioritas &amp; koordinasi</h4><p>Briefing mingguan mengenai progres dan kendala, pengarahan konten dan lokasi shooting, serta penyampaian evaluasi owner kepada tim.</p></article><article><h4>Pengelolaan tugas &amp; review</h4><p>Menyederhanakan to-do menjadi tugas, PIC, tenggat dan status; memantau tindak lanjut, pembaruan hasil dan review produksi.</p></article><article><h4>Pengembangan kompetensi</h4><p>Materi pelatihan 22 September 2026: storyboard, prompt, anchor, motion control, SEO caption, Google Flow dan CapCut. Hasil praktik peserta belum tercatat sebagai capaian final.</p></article><article><h4>Dukungan seleksi SDM</h4><p>Meninjau portofolio dan video tes content creator, mengoordinasikan komunikasi serta menyampaikan bahan seleksi kepada owner. Keputusan akhir rekrutmen tidak diklaim.</p></article></div><p class="lm-note">Dasar: laporan internal September 2026. Monitoring PIC mencerminkan kelengkapan status dan bukti, bukan skor produktivitas individu atau hasil akhir tim. <a href="#output-produksi">Lihat cakupan operasional</a>.</p></div>'
+          planned='<div class="lm-panel lm-proposal"><span class="lm-label">RANCANGAN · EFEKTIVITAS BELUM DIUKUR</span><h3>5 kerangka kerja dirancang</h3><p>Usulan penguatan pengelolaan tugas, monitoring, evaluasi, koordinasi dan tindak lanjut; dibedakan dari praktik kerja yang sudah terdokumentasi.</p></div>'
+          lead=once(lead,old_overview,scope+actual+planned)
+          lead=once(lead,'<summary>Lihat 5 kerangka manajemen dan indikator evaluasi</summary>','<summary>Lihat 5 rancangan kerangka manajemen dan indikator evaluasi</summary>')
+          lead=once(lead,'<h3>Kerangka operasional kreatif</h3><span>Usulan sistem kerja</span>','<h3>Kerangka operasional kreatif</h3><span>Usulan sistem kerja · bukan SOP yang telah disahkan</span>')
+          lead=once(lead,'<h3>Target evaluasi selama masa kerja</h3><p>Rancangan saat periode kerja; hasil aktual belum diukur.</p>','<h3>Target evaluasi selama masa kerja</h3><p>Rancangan saat periode kerja; bukan realisasi KPI, hasil aktual belum diukur.</p>')
+          # Preserve complete framework cards, the existing result link, and actual/prior caveats.
+          for cls in ('fw-grid','lead-target'):
+              assert 'class="'+cls+'"' in lead
+          fw=re.search(r'<div class="fw-grid">.*?</article></div>',original,re.S)
+          assert fw and fw.group() in lead,'framework details altered'
+          assert lead.count('class="fw"')==5
+          assert lead.count('class="lm-panel')==3
+          case=once(before,original,lead)
+          css="""<style>
+          #leadership .lm-panel{box-sizing:border-box;min-width:0;margin:0 0 14px;padding:clamp(13px,2.5vw,22px);border:1px solid #dbe4dc;border-radius:16px;background:#fffdf9;color:#263f43}
+          #leadership .lm-panel *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+          #leadership .lm-panel h3{font-size:clamp(18px,2.4vw,23px);line-height:1.25;margin:4px 0 8px}
+          #leadership .lm-panel p{font-size:13px;line-height:1.65;color:#53666a;margin:6px 0 0}
+          #leadership .lm-grid{display:grid;gap:10px;margin-top:12px}
+          #leadership .lm-scope-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+          #leadership .lm-actual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+          #leadership .lm-grid article{padding:13px;background:#fff;border:1px solid #e0e8e3;border-radius:11px}
+          #leadership .lm-grid article small{display:block;font-size:11px;color:#53666a;margin-bottom:7px;line-height:1.5}
+          #leadership .lm-grid article strong{display:block;font-size:clamp(16px,2vw,19px);line-height:1.35;color:#37665d}
+          #leadership .lm-grid h4{font-size:15px;line-height:1.4;margin:0;color:#263f43}
+          #leadership .lm-grid a,#leadership .lm-note a{display:inline-block;font-weight:700;font-size:12px;color:#37665d;text-decoration:underline;text-underline-offset:3px;margin-top:7px}
+          #leadership .lm-label{font-size:10px;letter-spacing:.06em;font-weight:700;color:#37665d;display:block;line-height:1.5}
+          #leadership .lm-proposal{border-style:dashed;background:#fffaf2}
+          #leadership .lm-proposal .lm-label{color:#775126}
+          #leadership .lm-panel .lm-note{border-top:1px solid #e0e8e3;padding-top:9px;margin-top:12px;font-size:12px}
+          @media(max-width:760px){#leadership .lm-scope-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+          @media(max-width:520px){#leadership .lm-scope-grid,#leadership .lm-actual-grid{grid-template-columns:minmax(0,1fr)}}
+          </style>"""
+          case=once(case,'</head>',css+'</head>')
+          for id in ('riwayat-iklan','impact','evaluasi-interaksi','output-produksi','work','metodologi'):
+              assert section(case,id)==section(before,id),id
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.ids=[];self.refs=[];self.controls=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  for k in ('href','src','poster','data-video'):
+                      if k in a:self.refs.append((tag,k,a[k]))
+                  for k in ('data-case','aria-controls'):
+                      if k in a:self.controls.append((tag,k,a[k]))
+          def audit(s):
+              a=Audit();a.feed(s);return a
+          a,b=audit(before),audit(case)
+          assert Counter(a.ids)==Counter(b.ids) and len(b.ids)==len(set(b.ids))
+          assert Counter(a.controls)==Counter(b.controls)
+          assert not Counter(a.refs)-Counter(b.refs)
+          assert Counter(b.refs)-Counter(a.refs)==Counter(('a','href','#'+id) for id in ('cahaya','jc-sticker','nuansa','output-produksi'))
+          for h in ('#cahaya','#jc-sticker','#nuansa','#output-produksi'):assert h[1:] in b.ids
+          for m in ('6 anggota tim langsung','10 anggota tim dikoordinasikan','16 orang dalam kolaborasi','bukan tim bawahan langsung','PRAKTIK KERJA TERDOKUMENTASI','RANCANGAN · EFEKTIVITAS BELUM DIUKUR','5 kerangka kerja dirancang','22 September 2026','bukan skor produktivitas individu','Keputusan akhir rekrutmen tidak diklaim','hasil aktual belum diukur'):
+              assert m in lead,m
+          assert 'tanpa Boost Ads' in case and case.count('class="exec-fill"')==8
+          for name,old in pages.items():
+              html=case if name=='case-studies.html' else old
+              html=once(html,'3.15-architecture-review','3.15-leadership-review')
+              assert 'content="noindex,nofollow" name="robots"' in html
+              (root/name).write_text(html,encoding='utf-8')
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('Phase 6 passed: three distinct responsibility scopes; four documented management practices; five unchanged proposed framework cards; no private staff data; all approved sections and 69 files preserved.')
+          PYTHON
+      - name: V3.15 phase 4–6 - responsive Chromium dashboard architecture and leadership test
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -1357,6 +1455,12 @@ jobs:
             assert.deepEqual(z.links,['#riwayat-iklan','#impact','#evaluasi-interaksi','#output-produksi','#leadership','#work','#metodologi']);
             assert.equal(z.cols,w<=420?1:w<=760?2:3);
             console.log('Architecture viewport '+w+'px PASS: seven valid navigation anchors, section order, four case disclosures, Boost Ads context and no reading-map overflow.');
+            const lp=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const s=document.getElementById('leadership'), panels=[...s.querySelectorAll('.lm-panel')], scopes=[...s.querySelectorAll('.lm-scope-grid article')], actual=[...s.querySelectorAll('.lm-actual-grid article')], d=s.querySelector('details');d.open=true;const fw=[...s.querySelectorAll('.fw')];return {panels:panels.length,scopes:scopes.length,actual:actual.length,frameworks:fw.length,scopeCols:getComputedStyle(s.querySelector('.lm-scope-grid')).gridTemplateColumns.split(' ').length,actualCols:getComputedStyle(s.querySelector('.lm-actual-grid')).gridTemplateColumns.split(' ').length,overflow:[...panels,...scopes,...actual,...fw].some(e=>e.scrollWidth>e.clientWidth+2),frameworkVisible:fw.every(e=>e.getBoundingClientRect().height>0),labels:s.innerText.includes('PRAKTIK KERJA TERDOKUMENTASI')&&s.innerText.includes('RANCANGAN · EFEKTIVITAS BELUM DIUKUR')}})()"});
+            const q=lp.result.value;assert(q,'leadership evaluation failed');
+            assert(q.panels===3&&q.scopes===3&&q.actual===4&&q.frameworks===5&&q.frameworkVisible&&q.labels&&!q.overflow,JSON.stringify(q));
+            assert.equal(q.scopeCols,w<=520?1:w<=760?2:3);assert.equal(q.actualCols,w<=520?1:2);
+            console.log('Leadership viewport '+w+'px PASS: three scopes, four documented practices, five proposed frameworks visible, clear status separation and no component overflow.');
+
 
           }
           ws.close();
