@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15.1 CGU correction
+name: Preview Portfolio V3.15.2 consolidation
 on:
   workflow_dispatch:
   push:
@@ -1885,6 +1885,123 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('CGU correction PASS: corrected shoot cadence, content strategy, attribution and retention limitation; original analytics, calendar, links and 69 files preserved.')
           PYTHON
+      # V3.15.2 review: canonical content hierarchy, no changes to approved facts.
+      - name: V3.15.2 - remove overlapping narratives and refine reading hierarchy
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from collections import Counter
+          from hashlib import sha256
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit,unquote
+          import re
+          root=Path('_site')
+          old={p.name:p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+          assert len(old)==5
+          saved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          new=dict(old)
+          def replace(name,a,b):
+              s=new[name]
+              assert s.count(a)==1,(name,a[:120],s.count(a))
+              new[name]=s.replace(a,b,1)
+          def case(a,b):replace('case-studies.html',a,b)
+          # Home is an executive summary, not a duplicate of the case study.
+          replace('index.html','Penyegaran bank footage melalui jadwal photoshoot bulanan (indoor dan outdoor) mengikuti pilar dan kalender konten. Pola publikasi dan jadwal bersumber dari pengalaman pengelolaan saya, bukan rekap realisasi setiap sesi atau harian. Audit SKU dan pemetaan KOL berdasarkan laporan September 2026. Hasil analitik akun pendamping (termasuk penurunan rasio interaksi) dijelaskan pada <a class="inline-link" href="case-studies.html#evaluasi-interaksi">evaluasi interaksi</a>.','Pembaruan bank footage melalui shoot indoor dan outdoor mengikuti kalender konten. Jadwal dan pola publikasi berdasarkan pengalaman saya, bukan rekap realisasi. Audit SKU dan pemetaan KOL bersumber dari laporan September. Telusuri <a class="inline-link" href="case-studies.html#cahaya">studi kasus CGU</a> dan <a class="inline-link" href="case-studies.html#evaluasi-interaksi">evaluasi interaksi</a>.')
+          # STAR: role defines accountability; action explains strategy; outcome
+          # adds evidence and limits rather than repeating the action.
+          case('Jadwal photoshoot dan perubahan strategi bersumber dari pengalaman pengelolaan saya; 52 slot kalender adalah rencana, bukan output selesai.','Jadwal dan perubahan strategi berdasarkan pengalaman pengelolaan saya, bukan rekap setiap sesi shoot.')
+          case('Saya bertanggung jawab mengatur produksi dan koordinasi 6 anggota tim untuk tiga brand.','Saya bertanggung jawab atas prioritas dan koordinasi produksi Qaira, PEPiSUN dan Cabidut.')
+          case('Menata jadwal photoshoot 1 kali per bulan dengan variasi indoor dan outdoor, mengikuti pilar dan kalender konten. Menggeser dominasi hard selling menuju edukasi, tips, parenting, OOTD dan storytelling untuk meningkatkan retensi audiens, disertai briefing serta pelatihan tim.','Menyegarkan bank footage melalui jadwal shoot bulanan indoor dan outdoor sesuai pilar dan kalender konten. Menggeser dominasi hard selling menuju edukasi, tips, parenting, OOTD (Outfit of the Day) dan storytelling untuk meningkatkan retensi audiens, disertai briefing serta pelatihan tim.')
+          case('<b>Hasil:</b> Pola publikasi 6 konten/hari setiap 2 jam (pola umum menurut pengalaman kerja, bukan rekap realisasi harian); jadwal photoshoot bulanan dengan variasi indoor dan outdoor untuk memperbarui bank footage. Strategi diarahkan pada variasi format dan retensi audiens; data realisasi setiap sesi dan perubahan retensi belum tersedia.','<b>Hasil:</b> Sistem produksi diarahkan pada variasi materi dan format. Pola publikasi umum 6 konten/hari setiap 2 jam berdasarkan pengalaman kerja, bukan rekap realisasi harian. Data realisasi setiap sesi dan perubahan retensi belum tersedia.')
+          case('<b>Tindakan:</b> Memimpin 6 anggota tim untuk Qaira, PEPiSUN, Cabidut; mendukung Pepico dan Mixue Bringin. Menerapkan pilar dan kalender, briefing, pelatihan, PWA dan KOL Radar.','<b>Cakupan tambahan:</b> Dukungan lintas brand Pepico dan Mixue Bringin, serta pengembangan alat kerja PWA dan KOL Radar.')
+          case('<div><strong>52</strong><span>Slot kalender konten</span><small>Rencana, bukan output selesai</small></div>','')
+          case('<b>Bukti:</b> Laporan September dan pengalaman pengelolaan saya. 52 slot adalah rencana kalender serial; 26 unggahan akun adalah publikasi tercatat per 27 September, bukan jumlah produksi individu atau realisasi kalender serial. Anggaran KOL dan photoshoot adalah anggaran kegiatan, bukan ROI terukur.','<b>Bukti:</b> Laporan September dan pengalaman pengelolaan saya. Rincian kalender serial, publikasi akun dan satuan pengukuran tersedia pada <a class="inline-link" href="#output-produksi">hasil operasional</a>. Anggaran di atas adalah anggaran kegiatan, bukan ROI terukur.')
+          case('60 hasil produksi individu berdasarkan catatan pengalaman saya; performa publikasi belum tersedia.','Produksi individu berdasarkan catatan pengalaman saya; performa publikasi belum tersedia.')
+          case('<b>Hasil:</b> Saya menghasilkan 60 karya kreatif secara individu berdasarkan catatan pengalaman kerja. Kedua video ditampilkan sebagai bukti karya, bukan tambahan pada total 60.','<b>Bukti karya:</b> Kedua video adalah contoh dari cakupan karya individu, bukan tambahan pada total yang ditampilkan.')
+          case('<b>Tindakan:</b> Mengintegrasikan AI dalam editing. Membuat video International Visiting Lecturer serta melanjutkan materi tim sebelumnya untuk kaledoskop URINDO (AI opening/closing dan editing raw footage).','<b>Rincian produksi:</b> Video International Visiting Lecturer dan kaledoskop URINDO (AI opening/closing dan editing raw footage).')
+          case('<b>Hasil:</b> ROAS kampanye 6x; toko mencapai sekitar 20 pesanan/hari dan omzet Rp25 juta/bulan.','<b>Hasil operasional:</b> Toko mencatat sekitar 20 pesanan per hari, berdasarkan pengalaman kerja saya.')
+          case('<b>Tindakan:</b> Membangun toko Shopee, mengoptimalkan katalog dan desain, menyusun strategi penjualan serta mengelola Shopee Ads; berkolaborasi dengan 16 orang.','<b>Cakupan kolaborasi:</b> Bekerja lintas fungsi bersama 16 orang dalam administrasi, e-commerce dan produksi, bukan bawahan langsung.')
+          case('<b>Hasil:</b> Volume 15–30 pesanan/hari dan omzet usaha historis Rp60 juta/bulan; bukan omzet yang diatribusikan ke iklan.','<b>Konteks hasil:</b> Omzet usaha historis di bawah bukan omzet yang diatribusikan ke iklan.')
+          case('<b>Tindakan:</b> Membangun jalur Facebook, Shopee dan Tokopedia; mengoordinasikan order, desain, produksi, ide penjualan dan 10 anggota tim; mengelola Meta Ads.','<b>Kontribusi tambahan:</b> Pengembangan ide penjualan dan koordinasi kebutuhan antarbagian.')
+          # Resume retains compact accomplishment statements and references.
+          replace('resume.html','Menerapkan pilar dan kalender konten PEPiSUN (52 slot rencana; 26 unggahan tercatat per 27 September). Pola publikasi 6 konten/hari, interval 2 jam (pola umum, bukan realisasi harian atau khusus kalender serial PEPiSUN), dengan pergeseran dari dominasi hard selling menuju edukasi, tips, parenting, OOTD (Outfit of the Day) dan storytelling untuk meningkatkan retensi audiens; hasil retensi belum terukur.','Menerapkan pilar dan kalender PEPiSUN serta strategi edukasi, tips, parenting, OOTD dan storytelling untuk mendukung retensi audiens. Hasil retensi belum terukur.</li><li>Pola publikasi umum 6 konten/hari, interval 2 jam; bukan realisasi harian atau kalender serial. Rincian perencanaan dan publikasi tersedia pada <a class="inline-link" href="case-studies.html#output-produksi">hasil operasional</a>.')
+          # Gallery: closed card is a concise overview; disclosure retains
+          # complete role, purpose, tools, output and caveat.
+          for a,b in [
+              ('Melanjutkan materi tim sebelumnya; membuat opening dan closing AI serta menyunting raw footage, motion graphics dan subtitle.','Kaledoskop acara internasional · penyuntingan lanjutan.'),
+              ('Konsep, naskah, storyboard, koordinasi produksi.','Video konsep produk perawatan anak.'),
+              ('Pembuat video; menggabungkan visual AI, dokumentasi nyata, motion graphics, branding dan subtitle Inggris.','Dokumentasi acara · video hybrid AI.'),
+              ('Konsep UGC dan peninjauan visual.','Fashion editorial · visual produk anak.'),
+              ('Konsep, naskah, prompt dan peninjauan render.','Video konsep lifestyle dan produk.'),
+          ]:replace('work.html','<p class="gallery-role">'+a+'</p>','<p class="gallery-role">'+b+'</p>')
+          replace('contact.html','<div class="overline">Email</div><h2>Email</h2>','<h2>Email</h2>')
+          replace('contact.html','<div class="overline">WhatsApp</div><h2>WhatsApp</h2>','<h2>WhatsApp</h2>')
+          replace('contact.html','<div class="overline">Fokus profesional</div><h2>Fokus profesional.</h2>','<h2>Fokus profesional.</h2>')
+          # Keep the same style; allow long titles and metrics to wrap rather
+          # than collide. Avoid fixed heights on the summary comparison.
+          css="""<style>
+          .home-page #work-summary .rc3-impact>div{min-width:0;overflow-wrap:anywhere}
+          .home-page #work-summary .rc3-impact strong{font-size:clamp(18px,3vw,30px);line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+          .home-page #work-summary .rc3-impact small{white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+          .ui-rc2 main .business-case .star-steps p,.ui-rc2 main .business-detail p,.ui-rc2 main .rr-job-content li{line-height:1.65;overflow-wrap:anywhere}
+          .ui-rc2 main .business-case .key-results>div{min-width:0;overflow-wrap:anywhere}
+          .ui-rc2 main .business-case .key-results strong{white-space:normal;overflow-wrap:anywhere}
+          @media(max-width:420px){.home-page #work-summary .rc3-impact{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:5px;align-items:center}.home-page #work-summary .rc3-impact>div{padding:8px}.home-page #work-summary .rc3-impact .arrow{min-width:0;justify-self:center}}
+          </style>"""
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.ids=[];self.refs=[];self.controls=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  for k in ('href','src','poster','data-video'):
+                      if k in a:self.refs.append((tag,k,a[k]))
+                  for k in ('data-case','aria-controls'):
+                      if k in a:self.controls.append((tag,k,a[k]))
+          def parse(s):
+              a=Audit();a.feed(s);return a
+          additions={'index.html':[('a','href','case-studies.html#cahaya')],'resume.html':[('a','href','case-studies.html#output-produksi')],'case-studies.html':[('a','href','#output-produksi')]}
+          def region(s,id,tag='section'):
+              m=re.search(r'<'+tag+r'\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>.*?</'+tag+'>',s,re.S)
+              assert m,id
+              return m.group()
+          # Protect complete analytics, operational, leadership and personal
+          # project sections and the original media/evidence.
+          for id in ('impact','evaluasi-interaksi','output-produksi','leadership','work','metodologi'):
+              assert region(old['case-studies.html'],id)==region(new['case-studies.html'],id),id
+          assert region(old['work.html'],'proyek-pribadi')==region(new['work.html'],'proyek-pribadi')
+          parsed={}
+          for name,s in new.items():
+              assert s.count('3.15.1-cgu-review')==1
+              s=s.replace('3.15.1-cgu-review','3.15.2-consolidation-review')
+              if name in ('index.html','case-studies.html','resume.html'):s=s.replace('</head>',css+'</head>',1)
+              a,b=parse(old[name]),parse(s)
+              assert Counter(a.ids)==Counter(b.ids) and Counter(a.controls)==Counter(b.controls),name
+              assert Counter(b.refs)==Counter(a.refs)+Counter(additions.get(name,[])),name
+              assert not re.search(r'3 bulan\s*(?:→|menjadi)\s*2 minggu|2 minggu sekali|dua minggu sekali|photoshoot meningkat sekitar 6 kali|~6 kali',s,re.I),name
+              assert 'content="noindex,nofollow" name="robots"' in s
+              parsed[name]=b
+              (root/name).write_text(s,encoding='utf-8')
+          count=0
+          for name,a in parsed.items():
+              for _,k,h in a.refs:
+                  if k not in ('href','src','poster'):continue
+                  u=urlsplit(h)
+                  if u.scheme or u.netloc:continue
+                  target=root/unquote(u.path) if u.path else root/name
+                  assert target.is_file(),(name,h)
+                  if u.fragment and target.name in parsed:assert unquote(u.fragment) in parsed[target.name].ids,(name,h)
+                  count+=1
+          cg=region(new['case-studies.html'],'cahaya','article')
+          for m in ('3–5 bulan','1×/bulan','indoor dan outdoor','edukasi, tips, parenting, OOTD','storytelling','perubahan retensi belum tersedia','6 konten/hari','Rp2 juta','Rp4 juta','Pepico dan Mixue Bringin'):
+              assert m.lower() in cg.lower(),m
+          for m in ('52','26','35','58','tanpa Boost Ads','6x','Rp25 juta','Rp60 juta','15–30','39 entri','23 Posted'):
+              assert m in new['case-studies.html'],m
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in saved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('V3.15.2 editorial PASS: canonical CGU evidence, shorter STAR disclosures, gallery summaries, distinct contact labels; 69 paths and',count,'local references validated.')
+          PYTHON
       - name: V3.15 phase 10 - build and validate text-based CV
         run: |
           set -euo pipefail
@@ -2023,6 +2140,10 @@ jobs:
             assert.deepEqual(h.ctas,['case-studies.html','resume.html','work.html','contact.html']);
             assert(h.primary==='case-studies.html'&&h.order&&h.skills===4&&!h.overflow&&h.touch&&h.profile,JSON.stringify(h));
             console.log('Homepage viewport '+w+'px PASS: four recruiter CTAs, minimum touch size, executive reading order, four competencies and no tested component overflow.');
+            const hd=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const el=document.querySelector('#work-summary .rc3-impact'),ds=[...el.querySelectorAll('div,small,strong')],rects=[...el.children].map(e=>e.getBoundingClientRect());return {overflow:el.scrollWidth>el.clientWidth+2||ds.some(e=>e.scrollWidth>e.clientWidth+2),overlap:rects.some((a,i)=>rects.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)),text:el.innerText.includes('3–5 bulan')&&el.innerText.includes('1×/bulan')}})()"});
+            assert(hd.result.value.text&&!hd.result.value.overflow&&!hd.result.value.overlap,JSON.stringify(hd.result.value));
+            console.log('CGU comparison viewport '+w+'px PASS: no overlapping comparison columns or clipped metric text.');
+
             for(const page of ['resume.html','work.html','contact.html']){
               await cmd('Page.navigate',{url:'http://127.0.0.1:8765/'+page+'?finalviewport='+w});
               let loaded=false;
