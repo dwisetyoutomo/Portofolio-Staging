@@ -1091,6 +1091,7 @@ jobs:
                      +'<div class="exec-grid">'+''.join(tile(m) for m in metrics)+'</div>'
                      +'<div class="exec-insight">'+insight.group()+'</div><div class="exec-source">'+note.group()
                      +'<p class="impact-context">Rasio interaksi turun sekitar 66,7% berdasarkan angka tampil; laporan sumber mencatat −66,5%. Selisih dinyatakan sebagai perubahan relatif dan poin persentase, bukan penurunan jumlah interaksi.</p></div></div>')
+          dashboard=once(dashboard,'Distribusi dan kunjungan profil meningkat; respons aktif audiens menjadi fokus optimasi.','Distribusi dan kunjungan profil meningkat, sementara rasio interaksi turun. Konteks pengelolaan: peralihan dari dukungan Boost Ads ke konten organik, berdasarkan pengalaman kerja saya.')
           newimpact=once(impact,oldchart.group(),dashboard)
           # Actual interaction bars now live in the dashboard. Keep only target
           # cards in the evaluation block, plus its hypothesis and detailed plan.
@@ -1099,6 +1100,10 @@ jobs:
           neweval=once(neweval,'<span>Target rasio interaksi</span>','<span>Target rasio interaksi</span><small>Rancangan 30 hari</small>')
           neweval=once(neweval,'<span>Target traffic pencarian</span>','<span>Target traffic pencarian</span><small>Rancangan 30 hari</small>')
           case=once(case,impact,newimpact)
+          # Owner clarification, 17 Dec 2026: previous account distribution
+          # used Boost Ads; content under his management used organic traffic.
+          # This is self-reported context, not a verified paid/organic split or causal test.
+          neweval=once(neweval,'Menurut pengamatan saya, penurunan rasio interaksi berkaitan dengan fase pengembangan audiens baru; hubungan sebab-akibat belum diuji.','Sebelum pengelolaan saya, distribusi akun menggunakan dukungan Boost Ads. Konten yang saya kelola mengandalkan traffic organik, tanpa Boost Ads, berdasarkan pengalaman kerja saya. Perbedaan metode distribusi dan fase pengembangan audiens perlu dipertimbangkan ketika membaca penurunan rasio interaksi. Data pemisahan traffic berbayar dan organik belum tersedia, sehingga besarnya pengaruh masing-masing faktor dan hubungan sebab-akibat belum dapat dipastikan.')
           case=once(case,evaluation,neweval)
           css="""<style>
           #impact .exec-dashboard{--exec-ink:#263f43;--exec-muted:#53666a;--exec-line:#e0e8e3;--exec-base:#899c99;--exec-main:#37665d;box-sizing:border-box;min-width:0;width:100%;background:#fffdf9;border:1px solid #dbe4dc;border-radius:18px;padding:clamp(12px,2.5vw,24px);color:var(--exec-ink)}
@@ -1169,6 +1174,8 @@ jobs:
           for marker in ['17 Agustus','22 hari','30 hari','22 Agustus','+201,9%','66,5%','1,04 poin persentase','Periode awal','Periode pembanding','Data harian belum tersedia']:
               assert marker in newimpact,marker
           assert 'Hasil aktual uji 30 hari belum tersedia' in neweval
+          assert 'Boost Ads' in newimpact and 'tanpa Boost Ads' in neweval
+          assert 'Data pemisahan traffic berbayar dan organik belum tersedia' in neweval
           assert '≥0,8%' in neweval and '≥2%' in neweval
           for id in ('output-produksi','leadership','metodologi','work'):
               assert section(case,id)==section(pages['case-studies.html'],id),id
