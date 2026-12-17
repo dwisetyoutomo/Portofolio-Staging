@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15 consolidated review
+name: Preview Portfolio V3.15.1 CGU correction
 on:
   workflow_dispatch:
   push:
@@ -1820,6 +1820,71 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('Phases 10-14 HTML passed: aligned resume, gallery evidence, recruitment contact, shared design and responsive refinements; all 69 paths preserved; local references checked:',count)
           PYTHON
+      # Owner correction after V3.15 release: one shoot reused for 3-5 months,
+      # monthly indoor/outdoor shoots, retention-oriented content strategy.
+      # This supersedes the earlier self-reported shoot cadence; staging only.
+      - name: V3.15.1 review - correct CGU shoot cadence and content strategy
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from hashlib import sha256
+          from collections import Counter
+          from html.parser import HTMLParser
+          import re
+          root=Path('_site')
+          original={p.name:p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          def once(s,old,new):
+              assert s.count(old)==1,(old[:160],s.count(old))
+              return s.replace(old,new,1)
+          home=original['index.html']
+          home=once(home,'<div class="rc3-impact" aria-label="Perbandingan frekuensi photoshoot CGU"><div><small>Frekuensi photoshoot · Sebelum</small><strong>3 bulan</strong></div><span class="arrow" aria-hidden="true">→</span><div><small>Sesudah</small><strong class="after">2 minggu</strong></div></div>','<div class="rc3-impact" aria-label="Perubahan pengelolaan bank footage CGU"><div><small>Satu sesi shoot · footage dipakai</small><strong>3–5 bulan</strong></div><span class="arrow" aria-hidden="true">→</span><div><small>Jadwal shoot baru</small><strong class="after">1×/bulan</strong></div></div>')
+          home=once(home,'Pola publikasi dan agenda photoshoot bersumber dari pengalaman pengelolaan saya, bukan rekap realisasi harian.','Penyegaran bank footage melalui jadwal photoshoot bulanan (indoor dan outdoor) mengikuti pilar dan kalender konten. Pola publikasi dan jadwal bersumber dari pengalaman pengelolaan saya, bukan rekap realisasi setiap sesi atau harian.')
+          resume=original['resume.html']
+          resume=once(resume,'<li>Meningkatkan frekuensi photoshoot dari 3 bulan menjadi 2 minggu sekali.</li>','<li>Menata jadwal photoshoot 1 kali per bulan (indoor dan outdoor) untuk memperbarui bank footage sesuai pilar dan kalender konten.</li>')
+          resume=once(resume,'dengan edukasi, tips, soft selling dan hard selling.</li>','dengan pergeseran dari dominasi hard selling menuju edukasi, tips, parenting, OOTD (Outfit of the Day) dan storytelling untuk meningkatkan retensi audiens; hasil retensi belum terukur.</li>')
+          resume=once(resume,'Frekuensi photoshoot meningkat sekitar 6 kali; rincian periode tersedia pada','Konteks pembaruan bank footage dan strategi konten tersedia pada')
+          case=original['case-studies.html']
+          case=once(case,'<div><strong>3 bulan → 2 minggu</strong><span>Interval photoshoot</span><small>Pengalaman pengelolaan</small></div>','<div><strong>1×/bulan</strong><span>Jadwal photoshoot baru</span><small>Indoor dan outdoor</small></div>')
+          case=once(case,'Frekuensi photoshoot bersumber dari pengalaman pengelolaan saya; 52 slot kalender adalah rencana, bukan output selesai.','Jadwal photoshoot dan perubahan strategi bersumber dari pengalaman pengelolaan saya; 52 slot kalender adalah rencana, bukan output selesai.')
+          case=once(case,'<p><b>Situasi</b> Konten TikTok terlalu berfokus pada hard selling; photoshoot jarang.</p>','<p><b>Situasi</b> Footage dari satu sesi shoot digunakan selama 3–5 bulan. Bank footage menjadi monoton, content creator kehabisan materi baru dan mengulang raw file yang tersedia. Konten didominasi hard selling yang kurang sesuai dengan karakter TikTok.</p>')
+          case=once(case,'<p><b>Tindakan</b> Menyusun pilar dan kalender konten, briefing serta pelatihan tim.</p>','<p><b>Tindakan</b> Menata jadwal photoshoot 1 kali per bulan dengan variasi indoor dan outdoor, mengikuti pilar dan kalender konten. Menggeser dominasi hard selling menuju edukasi, tips, parenting, OOTD dan storytelling untuk meningkatkan retensi audiens, disertai briefing serta pelatihan tim.</p>')
+          case=once(case,'variasi edukasi, tips, soft selling dan hard selling. Photoshoot dari 3 bulan menjadi 2 minggu sekali.','jadwal photoshoot bulanan dengan variasi indoor dan outdoor untuk memperbarui bank footage. Strategi diarahkan pada variasi format dan retensi audiens; data realisasi setiap sesi dan perubahan retensi belum tersedia.')
+          case=once(case,'Lihat hasil perubahan frekuensi photoshoot ↗','Lihat pembaruan bank footage dan strategi konten ↗')
+          case=once(case,'penggunaan Radar dan frekuensi photoshoot bersumber dari pengalaman kerja saya.','penggunaan Radar, pemanfaatan footage awal selama 3–5 bulan, jadwal photoshoot bulanan dan perubahan strategi konten bersumber dari pengalaman kerja saya. Tidak tersedia rekap setiap sesi atau data watch time dan retensi untuk mengukur dampaknya. Rincian 52 slot dan empat pilar kalender serial tetap mengikuti laporan September, berbeda dari cakupan strategi konten umum.')
+          updated=dict(original)
+          updated.update({'index.html':home,'resume.html':resume,'case-studies.html':case})
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.ids=[];self.refs=[];self.controls=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  for k in ('href','src','poster','data-video'):
+                      if k in a:self.refs.append((tag,k,a[k]))
+                  for k in ('data-case','aria-controls'):
+                      if k in a:self.controls.append((tag,k,a[k]))
+          def parse(s):
+              a=Audit();a.feed(s);return a
+          for name,s in updated.items():
+              s=once(s,'3.15-consolidated-review','3.15.1-cgu-review')
+              a,b=parse(original[name]),parse(s)
+              assert Counter(a.ids)==Counter(b.ids) and Counter(a.refs)==Counter(b.refs) and Counter(a.controls)==Counter(b.controls),name
+              assert not re.search(r'(3 bulan\s*(?:→|menjadi)\s*2 minggu|2 minggu sekali|dua minggu sekali|photoshoot meningkat sekitar 6 kali|~6 kali)',s,re.I),name
+              assert 'content="noindex,nofollow" name="robots"' in s
+              (root/name).write_text(s,encoding='utf-8')
+          for marker in ('3–5 bulan','1 kali per bulan','indoor dan outdoor','OOTD','storytelling','data watch time dan retensi','52 slot','26 unggahan','tanpa Boost Ads','Rp4 juta'):
+              assert marker in case,marker
+          # Approved analytics and operational data including original four
+          # calendar pillars remain unchanged.
+          for id in ('impact','evaluasi-interaksi','output-produksi','work'):
+              pat=r'<section\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>.*?</section>'
+              assert re.search(pat,case,re.S).group()==re.search(pat,original['case-studies.html'],re.S).group(),id
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('CGU correction PASS: corrected shoot cadence, content strategy, attribution and retention limitation; original analytics, calendar, links and 69 files preserved.')
+          PYTHON
       - name: V3.15 phase 10 - build and validate text-based CV
         run: |
           set -euo pipefail
@@ -1846,6 +1911,7 @@ jobs:
               assert marker in cv and marker in resume,marker
           for marker in ['Manajemen Tim | Operasional Bisnis | Pemasaran Digital','60 karya kreatif','35 SKU','58 kandidat KOL','15 prioritas; bukan kerja sama','ROAS kampanye 6x (bukan laba)','16 orang','bukan bawahan langsung','10 anggota tim']:
               assert marker in cv,marker
+          assert 'photoshoot bulanan' in cv and 'storytelling' in cv and '2 minggu sekali' not in cv
           assert len(cv)>1800 and Path('/tmp/v315-cv-1.png').is_file()
           assert len(list(Path('_site/downloads').glob('*.pdf')))==1
           print('CV PASS: one A4 page, machine-readable text, seven career periods and core facts aligned. ATS compatibility not independently scored.')
