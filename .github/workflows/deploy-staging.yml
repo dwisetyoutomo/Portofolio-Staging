@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15 operational review
+name: Preview Portfolio V3.15 methodology review
 on:
   workflow_dispatch:
   push:
@@ -1530,7 +1530,93 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('Phase 7 passed: five operational panels; source counts reconciled; five proportional breakdowns; plan, publication, inventory, audit, research and monitoring explicitly separated; all approved sections and 69 files preserved.')
           PYTHON
-      - name: V3.15 phase 4–7 - responsive Chromium portfolio components test
+      # Phase 7 approved by portfolio owner on 17 December 2026.
+      # Phase 8 only: concise source register and interpretation boundaries.
+      - name: V3.15 phase 8 - data sources methodology and limitations
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          from hashlib import sha256
+          import re
+          root=Path('_site')
+          pages={p.name:p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+          assert set(pages)=={'index.html','resume.html','work.html','case-studies.html','contact.html'}
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          def once(s,old,new):
+              assert s.count(old)==1,(old[:160],s.count(old))
+              return s.replace(old,new,1)
+          def section(s,id):
+              m=re.search(r'<section\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>.*?</section>',s,re.S)
+              assert m,id
+              return m.group()
+          before=pages['case-studies.html']
+          old=section(before,'metodologi')
+          assert 'omzet JC Sticker adalah angka historis' in old and '21 September 2026' in old
+          assert old.count('class="impact-context"')==2
+          # Source: locked master register 16 Dec 2026; internal September
+          # report pp. 4-12; previously approved owner clarification on Boost Ads.
+          groups=[
+              ('Sumber data','<p>Laporan Kinerja dan Evaluasi Tim Konten September 2026 (periode utama 1–27 September) menjadi dasar analytics, kalender, inventaris, audit SKU, riset KOL dan monitoring. Bukti AICoPS berasal dari kalender tim; contoh 14 kandidat Jawa Timur dari workbook KOL Radar 21 September 2026, tidak ditambahkan ke 58 kandidat pemetaan.</p><p>Angka bisnis, anggaran, ROAS, lingkup tim, hasil produksi individu SILINDO, pertumbuhan pengikut, pola publikasi, variasi konten, penggunaan Radar dan frekuensi photoshoot bersumber dari pengalaman kerja saya.</p>'),
+              ('Definisi &amp; periode','<p>Rata-rata harian menormalkan durasi pengamatan; perubahan relatif dihitung dari angka tampil. Rasio interaksi mengikuti definisi laporan sumber; formula pembilang dan penyebut belum terverifikasi. Rentang analytics beririsan pada 22 Agustus; perbedaan pembulatan dan angka sumber dijelaskan pada <a href="#impact">dashboard performa digital</a>.</p><p>Slot kalender adalah rencana; unggahan adalah publikasi satu akun; MP4 adalah versi file per platform, bukan karya unik. Rincian periode dan status tersedia pada <a href="#output-produksi">hasil operasional</a>. Satuan berbeda tidak dijumlahkan.</p>'),
+              ('Atribusi kontribusi','<p>Data akun dan hasil tim tidak diatribusikan seluruhnya kepada saya atau dianggap bukti penjualan. Kalender tim AICoPS berbeda dari produksi individu SILINDO. Nuansa merupakan lingkup kolaborasi, bukan bawahan langsung. Pemetaan KOL adalah riset, bukan kerja sama atau hasil outreach.</p>'),
+              ('Interpretasi bisnis','<p>ROAS adalah pendapatan teratribusi iklan dibagi biaya iklan, bukan laba. Omzet Nuansa merupakan omzet toko; omzet JC Sticker adalah angka historis usaha (rata-rata atau puncak belum dibedakan), bukan pendapatan teratribusi iklan. ROAS JC tidak tersedia. Angka bisnis dan ROAS belum diverifikasi secara independen.</p>'),
+              ('Keterbatasan &amp; status hasil','<p>Data mentah analytics, pemisahan traffic berbayar dan organik, serta verifikasi dashboard sumber belum tersedia. Konteks Boost Ads vs organik berasal dari pengalaman saya, bukan uji sebab-akibat. Periode pertumbuhan pengikut belum tercatat.</p><p>Kerangka manajemen dan target optimasi 30 hari merupakan rancangan saat masa kerja, bukan realisasi. Efektivitas AI, sistem kerja, hasil pelatihan, dampak penjualan dan hasil uji belum diukur atau belum terdokumentasi. Bukti publik tidak memuat identitas personal dan dokumen internal mentah.</p>')
+          ]
+          content='<p class="md-intro">Saya membedakan data terdokumentasi, pengalaman kerja pribadi, hasil penghitungan dan rancangan agar kontribusi dapat dinilai sesuai konteksnya.</p><div class="md-grid">'+''.join('<article class="md-group"><h3>'+h+'</h3>'+p+'</article>' for h,p in groups)+'</div>'
+          new='<section class="section" id="metodologi"><div class="sectionhead"><h2>Sumber data dan metodologi</h2></div><p class="md-summary">Dasar pembacaan: sumber, definisi, atribusi dan keterbatasan. Angka utama tetap berada pada bagian analisis masing-masing.</p><details class="disclosure md-details"><summary>Lihat sumber, definisi dan batasan data</summary>'+content+'</details></section>'
+          case=once(before,old,new)
+          css="""<style>
+          #metodologi .md-summary,#metodologi .md-intro{font-size:13px;line-height:1.65;color:#53666a;margin:0 0 12px}
+          #metodologi .md-details{min-width:0;box-sizing:border-box}
+          #metodologi .md-intro{margin-top:12px}
+          #metodologi .md-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+          #metodologi .md-group{min-width:0;box-sizing:border-box;border:1px solid #dbe4dc;border-radius:12px;padding:clamp(12px,2vw,18px);background:#fffdf9;color:#263f43;overflow-wrap:anywhere}
+          #metodologi .md-group:last-child{grid-column:1/-1}
+          #metodologi .md-group h3{font-size:15px;line-height:1.4;margin:0 0 8px;color:#37665d}
+          #metodologi .md-group p{font-size:13px;line-height:1.65;color:#53666a;margin:0}
+          #metodologi .md-group p+p{margin-top:8px}
+          #metodologi .md-group a{color:#37665d;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+          @media(max-width:680px){#metodologi .md-grid{grid-template-columns:minmax(0,1fr)}}
+          </style>"""
+          case=once(case,'</head>',css+'</head>')
+          for id in ('riwayat-iklan','impact','evaluasi-interaksi','output-produksi','leadership','work'):
+              assert section(case,id)==section(before,id),id
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.ids=[];self.refs=[];self.controls=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  for k in ('href','src','poster','data-video'):
+                      if k in a:self.refs.append((tag,k,a[k]))
+                  for k in ('data-case','aria-controls'):
+                      if k in a:self.controls.append((tag,k,a[k]))
+          def parse(s):
+              a=Audit();a.feed(s);return a
+          a,b=parse(before),parse(case)
+          assert Counter(a.ids)==Counter(b.ids) and len(b.ids)==len(set(b.ids))
+          assert Counter(a.controls)==Counter(b.controls)
+          assert not Counter(a.refs)-Counter(b.refs)
+          assert Counter(b.refs)-Counter(a.refs)==Counter([('a','href','#impact'),('a','href','#output-produksi')])
+          assert 'impact' in b.ids and 'output-produksi' in b.ids
+          assert new.count('class="md-group"')==5
+          for m in ('21 September 2026','14 kandidat','58 kandidat','22 Agustus','omzet JC Sticker adalah angka historis','ROAS JC tidak tersedia','bukan bawahan langsung','data mentah analytics','traffic berbayar dan organik','Boost Ads','30 hari','bukan uji sebab-akibat','tidak dijumlahkan','bukan kerja sama','hasil produksi individu SILINDO','formula pembilang dan penyebut belum terverifikasi'):
+              assert m.lower() in new.lower(),m
+          for m in ('0,41','1,23','+201,9%','1,56%','0,52%','66,5%','66,7%','52','26','15 Oktober','27 September'):
+              assert m in case,m
+          for name,oldpage in pages.items():
+              html=case if name=='case-studies.html' else oldpage
+              html=once(html,'3.15-operational-review','3.15-methodology-review')
+              assert 'content="noindex,nofollow" name="robots"' in html
+              (root/name).write_text(html,encoding='utf-8')
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('Phase 8 passed: five methodology groups, original limitations retained, duplicate metrics referred to canonical sections, all approved sections and 69 files preserved.')
+          PYTHON
+      - name: V3.15 phase 4–8 - responsive Chromium portfolio components test
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -1591,6 +1677,12 @@ jobs:
             assert(o.stacks===5&&o.tableRows===4&&o.labels&&!o.overflow,JSON.stringify(o));
             assert.equal(o.cols,w<=760?1:2);assert(o.errors.every(x=>x<=1.2),JSON.stringify(o));
             console.log('Operational viewport '+w+'px PASS: five panels, five proportional breakdowns, inventory table, distinct measurement labels and no component overflow.');
+            const md=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const s=document.getElementById('metodologi'),d=s.querySelector('details'),g=s.querySelector('.md-grid'),groups=[...g.querySelectorAll('.md-group')];d.open=true;return {groups:groups.length,cols:getComputedStyle(g).gridTemplateColumns.split(' ').length,overflow:[d,g,...groups].some(e=>e.scrollWidth>e.clientWidth+2),visible:groups.every(e=>e.getBoundingClientRect().height>0),links:[...g.querySelectorAll('a')].every(a=>!!document.getElementById(a.hash.slice(1))),limits:s.innerText.includes('ROAS JC tidak tersedia')&&s.innerText.includes('bukan uji sebab-akibat')}})()"});
+            const m=md.result.value;assert(m,'methodology evaluation failed');
+            assert(m.groups===5&&m.visible&&m.links&&m.limits&&!m.overflow,JSON.stringify(m));
+            assert.equal(m.cols,w<=680?1:2);
+            console.log('Methodology viewport '+w+'px PASS: five readable groups, two valid source-section links, disclosure opens and no component overflow.');
+
 
 
 
