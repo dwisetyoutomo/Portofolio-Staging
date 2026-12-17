@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15 methodology review
+name: Preview Portfolio V3.15 homepage review
 on:
   workflow_dispatch:
   push:
@@ -1616,7 +1616,107 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('Phase 8 passed: five methodology groups, original limitations retained, duplicate metrics referred to canonical sections, all approved sections and 69 files preserved.')
           PYTHON
-      - name: V3.15 phase 4–8 - responsive Chromium portfolio components test
+      # Phase 8 approved by portfolio owner on 17 December 2026.
+      # Phase 9 only: homepage positioning, executive summary and recruiter CTA.
+      - name: V3.15 phase 9 - homepage positioning and recruiter journey
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          from hashlib import sha256
+          import re
+          root=Path('_site')
+          pages={p.name:p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+          assert set(pages)=={'index.html','resume.html','work.html','case-studies.html','contact.html'}
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          def once(s,old,new):
+              assert s.count(old)==1,(old[:160],s.count(old))
+              return s.replace(old,new,1)
+          def section(s,id):
+              m=re.search(r'<section\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>.*?</section>',s,re.S)
+              assert m,id
+              return m.group()
+          before=pages['index.html']
+          home=before
+          rules=[
+              ('<p class="roleline">Manajemen · Operasional Bisnis · Pemasaran Digital</p>','<p class="roleline">Manajemen Tim · Operasional Bisnis · Pemasaran Digital</p>'),
+              ('<p class="lede">Lebih dari 10 tahun pengalaman lintas fungsi, dari layanan pelanggan hingga manajemen tim, e-commerce dan pemasaran digital. Saya mengembangkan kanal penjualan, menata alur produksi, dan memanfaatkan teknologi untuk mendukung pekerjaan tim.</p>','<p class="lede">Saya membawa pengalaman lintas fungsi dalam pengelolaan tim, operasional bisnis, e-commerce dan pemasaran digital. Fokus saya adalah menata prioritas, mengembangkan kanal penjualan, dan mengoordinasikan pekerjaan lintas fungsi, dengan teknologi dan AI sebagai alat pendukung.</p>'),
+              ('<a class="btn primary" href="resume.html">Lihat Resume ↗</a>','<a class="btn primary" href="case-studies.html">Lihat studi kasus ↗</a><a class="btn" href="resume.html">Lihat resume ↗</a>'),
+              ('<h2>Rekam jejak profesional.</h2>','<h2>Ringkasan eksekutif.</h2>'),
+              ('<p>Pengalaman lintas fungsi</p>','<p>Rekam jejak lintas fungsi dan kontribusi terpilih</p>'),
+              ('<strong>6–10 orang</strong><span>Koordinasi tim</span><small>6 di CGU; 10 di JC Sticker</small>','<strong>6 / 10 orang</strong><span>Lingkup koordinasi tim</span><small>6 di CGU; 10 di JC Sticker · perusahaan berbeda</small>'),
+              ('<strong>60 output</strong><span>Produksi kreatif SILINDO</span>','<strong>60 karya</strong><span>Produksi kreatif SILINDO</span>'),
+              ('<small>Kampanye CV Nuansa</small>','<small>Kampanye CV Nuansa · bukan laba</small>'),
+              ('Ukuran tim, ROAS dan hasil produksi SILINDO bersumber dari pengalaman kerja saya. Riwayat karier mencakup peran operasional dan manajerial.','Ukuran tim, ROAS dan produksi individu SILINDO bersumber dari pengalaman kerja saya; bukan verifikasi independen. Pengalaman profesional mencakup peran operasional dan manajerial, bukan seluruhnya masa jabatan manajer. <a class="inline-link" href="case-studies.html#metodologi">Sumber dan metodologi ↗</a>.'),
+              ('<h2>Kompetensi dalam praktik.</h2>','<h2>Kompetensi utama.</h2>'),
+              ('<p>Pengelolaan tim, proses kerja dan pemasaran</p>','<p>Nilai yang saya bawa untuk tim dan bisnis</p>'),
+              ('<h3>Manajemen &amp; kepemimpinan</h3><p>Koordinasi tim, briefing, pembagian tugas, pelatihan dan evaluasi.</p>','<h3>Manajemen &amp; kepemimpinan</h3><p>Penentuan prioritas, koordinasi tim, review pekerjaan dan pengembangan kompetensi SDM.</p>'),
+              ('<h3>Operasional bisnis</h3><p>Pengelolaan alur order, desain dan produksi serta pengembangan alat kerja.</p>','<h3>Operasional bisnis</h3><p>Pengelolaan alur order dan produksi, kontrol kualitas informasi produk serta pengembangan alat kerja.</p>'),
+              ('<h3>Pemasaran &amp; e-commerce</h3><p>Pengembangan marketplace, iklan digital, strategi konten dan riset KOL.</p>','<h3>Pemasaran &amp; e-commerce</h3><p>Pengembangan kanal penjualan, strategi konten, iklan digital dan riset KOL.</p>'),
+              ('<h3>Produksi kreatif &amp; AI</h3><p>Video komersial, dokumentasi, penyuntingan dan motion graphics.</p>','<h3>Teknologi &amp; produksi kreatif</h3><p>Pemanfaatan AI, penyuntingan dan dokumentasi untuk mendukung proses produksi dan pengembangan tim.</p>'),
+              ('<h2>Ringkasan hasil kerja.</h2>','<h2>Contoh hasil operasional CGU.</h2>'),
+              ('<strong>39 entri tim · 23 tercatat tayang</strong>','<strong>39 entri tim · 23 berstatus Posted pada snapshot</strong>'),
+              ('<strong>35 SKU diaudit</strong>','<strong>Audit informasi produk &amp; prioritas pembenahan</strong>'),
+              ('Koordinasi 10 orang; pengawasan alur order, desain dan produksi serta pengembangan ide penjualan.','Pengawasan alur order, desain dan produksi serta pengembangan ide penjualan.'),
+              ('Membangun e-commerce, strategi penjualan dan desain; ROAS kampanye Shopee Ads 6×.','Membangun kanal e-commerce, strategi penjualan dan desain toko.'),
+              ('<h2 id="contact-title">Mari berkolaborasi.</h2><p>Terbuka untuk peluang kerja dan kolaborasi profesional.</p>','<h2 id="contact-title">Mari diskusikan kebutuhan tim Anda.</h2><p>Saya terbuka untuk peluang manajerial, operasional bisnis, pemasaran digital dan e-commerce, baik onsite maupun remote.</p>'),
+          ]
+          for old,new in rules:
+              home=once(home,old,new)
+          # Recruiter reads competencies immediately after executive summary;
+          # the CGU snapshot is supporting evidence, not the primary identity.
+          summary=section(home,'work-summary')
+          competencies=section(home,'business-impact')
+          home=once(home,summary,'')
+          home=once(home,competencies,competencies+summary)
+          # Keep links, original assets and all downstream sections; only the
+          # homepage hierarchy and wording are in scope.
+          css="""<style>
+          .home-page .intro-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:100%}
+          .home-page .intro-actions .btn{box-sizing:border-box;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:center;justify-content:center;line-height:1.35}
+          .home-page .intro-actions .primary{grid-column:auto}
+          .home-page .intro .roleline{line-height:1.4;overflow-wrap:anywhere}
+          .home-page .intro .lede{line-height:1.65}
+          .home-page #impact .key-results>div{min-width:0;overflow-wrap:anywhere}
+          @media(max-width:420px){.home-page .intro-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+          </style>"""
+          home=once(home,'</head>',css+'</head>')
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.ids=[];self.refs=[];self.controls=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append(a['id'])
+                  for k in ('href','src','poster','data-video'):
+                      if k in a:self.refs.append((tag,k,a[k]))
+                  for k in ('data-case','aria-controls'):
+                      if k in a:self.controls.append((tag,k,a[k]))
+          def parse(s):
+              a=Audit();a.feed(s);return a
+          a,b=parse(before),parse(home)
+          assert Counter(a.ids)==Counter(b.ids) and len(b.ids)==len(set(b.ids))
+          assert Counter(a.controls)==Counter(b.controls)
+          assert not Counter(a.refs)-Counter(b.refs)
+          assert Counter(b.refs)-Counter(a.refs)==Counter([('a','href','case-studies.html'),('a','href','case-studies.html#metodologi')])
+          order=['impact','business-impact','work-summary','selected-projects']
+          assert [home.index(section(home,id)) for id in order]==sorted(home.index(section(home,id)) for id in order)
+          assert section(home,'tools')==section(before,'tools')
+          case=pages['case-studies.html']
+          for m in ('10+ tahun','6 / 10 orang','6×','60 karya','52 slot rencana · 26 unggahan tercatat','39 entri tim · 23 berstatus Posted','35','58','15 prioritas; bukan kerja sama','bukan seluruhnya masa jabatan manajer'):
+              assert m in home,m
+          assert 'id="metodologi"' in case
+          for name,oldpage in pages.items():
+              html=home if name=='index.html' else oldpage
+              html=once(html,'3.15-methodology-review','3.15-homepage-review')
+              assert 'content="noindex,nofollow" name="robots"' in html
+              (root/name).write_text(html,encoding='utf-8')
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('Phase 9 passed: homepage executive summary, four competencies, four hero CTAs, clear attribution, preserved links/assets and approved case-study content; 69 files.')
+          PYTHON
+      - name: V3.15 phase 4–9 - responsive Chromium portfolio components test
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -1682,6 +1782,19 @@ jobs:
             assert(m.groups===5&&m.visible&&m.links&&m.limits&&!m.overflow,JSON.stringify(m));
             assert.equal(m.cols,w<=680?1:2);
             console.log('Methodology viewport '+w+'px PASS: five readable groups, two valid source-section links, disclosure opens and no component overflow.');
+            await cmd('Page.navigate',{url:'http://127.0.0.1:8765/index.html?homeviewport='+w});
+            let loaded=false;
+            for(let i=0;i<60;i++){
+              const rr=await cmd('Runtime.evaluate',{expression:"document.readyState==='complete' && location.search==='?homeviewport="+w+"' && !!document.querySelector('.intro-actions')",returnByValue:true});
+              if(rr.result.value){loaded=true;break}await sleep(150);
+            }
+            assert(loaded,'homepage did not load '+w);
+            const hr=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const a=document.querySelector('.intro-actions'),links=[...a.querySelectorAll('a')],ids=['impact','business-impact','work-summary','selected-projects'],ss=ids.map(id=>document.getElementById(id));return {ctas:links.map(l=>l.getAttribute('href')),primary:a.querySelector('.primary').getAttribute('href'),order:ss.every((s,i)=>i===0||!!(ss[i-1].compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING)),skills:document.querySelectorAll('#business-impact .skills-v34 article').length,overflow:[a,...links,...document.querySelectorAll('#impact .key-results>div')].some(e=>e.scrollWidth>e.clientWidth+2),touch:links.every(l=>l.getBoundingClientRect().height>=44),profile:document.querySelector('.roleline').innerText.includes('Manajemen Tim')}})()"});
+            const h=hr.result.value;assert(h,'homepage evaluation failed');
+            assert.deepEqual(h.ctas,['case-studies.html','resume.html','work.html','contact.html']);
+            assert(h.primary==='case-studies.html'&&h.order&&h.skills===4&&!h.overflow&&h.touch&&h.profile,JSON.stringify(h));
+            console.log('Homepage viewport '+w+'px PASS: four recruiter CTAs, minimum touch size, executive reading order, four competencies and no tested component overflow.');
+
 
 
 
