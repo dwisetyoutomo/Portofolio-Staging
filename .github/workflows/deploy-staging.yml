@@ -4,7 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - review/v3.15-case-studies-editorial
+    paths:
+      - '.github/workflows/deploy-staging.yml'
 permissions:
   contents: read
 concurrency:
@@ -788,6 +791,7 @@ jobs:
         with:
           path: _site
   deploy:
+    if: github.repository == 'dwisetyoutomo/Portofolio-Staging' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
