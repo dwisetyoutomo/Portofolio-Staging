@@ -1823,17 +1823,24 @@ jobs:
       - name: V3.15 phase 10 - build and validate text-based CV
         run: |
           set -euo pipefail
-          pdftotext _site/downloads/Dwi_Setyo_Utomo_Resume.pdf /tmp/cv-old.txt
-          grep -qi 'DWI SETYO UTOMO' /tmp/cv-old.txt
-          python3 -m pip install --disable-pip-version-check weasyprint==68.0
-          python3 -m weasyprint ui-v314/cv-v315.html _site/downloads/Dwi_Setyo_Utomo_Resume.pdf
-          pdfinfo _site/downloads/Dwi_Setyo_Utomo_Resume.pdf | tee /tmp/cv-info.txt
-          grep -Eq '^Pages:[[:space:]]+1$' /tmp/cv-info.txt
-          pdftotext _site/downloads/Dwi_Setyo_Utomo_Resume.pdf /tmp/cv-new.txt
-          pdftoppm -f 1 -l 1 -scale-to 1200 -png _site/downloads/Dwi_Setyo_Utomo_Resume.pdf /tmp/v315-cv
-          python3 - <<'PYTHON'
+          python3 -m venv /tmp/v315-pdf-env
+          /tmp/v315-pdf-env/bin/pip install --disable-pip-version-check weasyprint==68.0 pymupdf
+          /tmp/v315-pdf-env/bin/python - <<'PYTHON'
+          import fitz
+          with fitz.open('_site/downloads/Dwi_Setyo_Utomo_Resume.pdf') as d:
+              assert 'DWI SETYO UTOMO' in ' '.join(p.get_text() for p in d).upper()
+          PYTHON
+          /tmp/v315-pdf-env/bin/python -m weasyprint ui-v314/cv-v315.html _site/downloads/Dwi_Setyo_Utomo_Resume.pdf
+          /tmp/v315-pdf-env/bin/python - <<'PYTHON'
           from pathlib import Path
-          cv=' '.join(Path('/tmp/cv-new.txt').read_text().split())
+          import fitz
+          with fitz.open('_site/downloads/Dwi_Setyo_Utomo_Resume.pdf') as d:
+              assert len(d)==1
+              p=d[0]
+              assert abs(p.rect.width-595.28)<2 and abs(p.rect.height-841.89)<2
+              cv=' '.join(p.get_text().split())
+              p.get_pixmap(matrix=fitz.Matrix(1.4,1.4)).save('/tmp/v315-cv-1.png')
+              assert all(b[0]>=20 and b[1]>=20 and b[2]<=p.rect.width-20 and b[3]<=p.rect.height-20 for b in p.get_text('blocks')), 'text outside safe page bounds'
           resume=Path('_site/resume.html').read_text()
           for marker in ['17 Agustus–17 November 2026','8 Juli–13 Agustus 2026','Desember 2025–Juni 2026','November 2024–November 2025','April–Oktober 2024','Mei 2014–Maret 2024','Maret 2012–April 2014','CV Cahaya Globalindo Utama','PT SILINDO','CV Nuansa Sukses Sejahtera','JC Sticker','TRC Salatiga','D1 Administrasi Perkantoran']:
               assert marker in cv and marker in resume,marker
@@ -1849,6 +1856,29 @@ jobs:
           for script in _site/*.js; do node --check "$script"; done
           test "$(find _site -type f | wc -l)" -eq 69
           echo 'Technical static QA PASS'
+      - name: V3.15 phase 16 - simulated recruiter and hiring-manager evidence review
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          root=Path('_site')
+          home=(root/'index.html').read_text()
+          resume=(root/'resume.html').read_text()
+          case=(root/'case-studies.html').read_text()
+          work=(root/'work.html').read_text()
+          contact=(root/'contact.html').read_text()
+          checks={
+              'HR: positioning and CTA':all(x in home for x in ['Manajemen Tim · Operasional Bisnis · Pemasaran Digital','Ringkasan eksekutif','Kompetensi utama','href="resume.html"','href="contact.html"']),
+              'HR: career chronology and CV':all(x in resume for x in ['17 Agustus–17 November 2026','8 Juli–13 Agustus 2026','Mei 2014–Maret 2024','D1 Administrasi Perkantoran','Dwi_Setyo_Utomo_Resume.pdf']),
+              'Hiring manager: scope, execution, limits':all(x in case for x in ['6 anggota tim langsung','10 anggota tim dikoordinasikan','16 orang dalam kolaborasi','RANCANGAN · EFEKTIVITAS BELUM DIUKUR','tanpa Boost Ads','bukan uji sebab-akibat','MONITORING · BUKAN SKOR PRODUKTIVITAS']),
+              'Evidence: work separated from personal exploration':all(x in work for x in ['id="film"','id="bukti-tambahan"','id="proyek-pribadi"','bukan proyek klien']),
+              'Recruitment: contact and next step':all(x in contact for x in ['mailto:','https://wa.me/','href="resume.html"','href="case-studies.html"']),
+          }
+          for label,ok in checks.items():
+              assert ok,label
+              print('Simulated review PASS:',label)
+          print('Evidence checklist only; no real recruiter, ATS vendor, or conversion test.')
+          PYTHON
       - name: V3.15 phase 4–17 - responsive Chromium portfolio components test
         run: |
           set -euo pipefail
