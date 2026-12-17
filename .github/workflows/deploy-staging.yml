@@ -1,5 +1,5 @@
 # Staging only; never deploy to the production repository.
-name: Preview Portfolio V3.15 homepage review
+name: Preview Portfolio V3.15 consolidated review
 on:
   workflow_dispatch:
   push:
@@ -1716,7 +1716,267 @@ jobs:
           assert sum(p.is_file() for p in root.rglob('*'))==69
           print('Phase 9 passed: homepage executive summary, four competencies, four hero CTAs, clear attribution, preserved links/assets and approved case-study content; 69 files.')
           PYTHON
-      - name: V3.15 phase 4–9 - responsive Chromium portfolio components test
+      # Owner authorized consolidated review on 17 December 2026; production remains locked.
+      - name: V3.15 phases 10-14 - resume gallery contact design and responsive refinement
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          from hashlib import sha256
+          from urllib.parse import urlsplit,unquote
+          import re
+          root=Path('_site')
+          pages={p.name:p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+          assert set(pages)=={'index.html','resume.html','work.html','case-studies.html','contact.html'}
+          preserved={p:sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.suffix!='.html'}
+          def once(s,old,new):
+              assert s.count(old)==1,(old[:140],s.count(old))
+              return s.replace(old,new,1)
+          resume=pages['resume.html']
+          for old,new in [
+              ('Manajemen · Pemasaran Digital · Operasional &amp; Produksi Kreatif','Manajemen Tim · Operasional Bisnis · Pemasaran Digital'),
+              ('Lebih dari 10 tahun pengalaman lintas fungsi, dari layanan pelanggan dan operasional hingga e-commerce, pemasaran digital dan pengelolaan tim kreatif. Saya membangun kanal penjualan, mengatur produksi, dan mengembangkan konten berbantuan AI.','Lebih dari 10 tahun pengalaman lintas fungsi, mencakup operasional bisnis, pengelolaan tim, e-commerce dan pemasaran digital. Saya berfokus pada prioritas, kanal penjualan dan koordinasi lintas fungsi, dengan teknologi dan AI sebagai alat pendukung.'),
+              ('<small>CV Nuansa</small>','<small>Kampanye CV Nuansa · bukan laba</small>'),
+              ('<span>Output kreatif</span>','<span>Karya kreatif</span>'),
+              ('<small>CGU (6) · JC Sticker (10)</small>','<small>CGU (6) · JC Sticker (10), perusahaan berbeda</small>'),
+              ('Mengaudit 35 SKU dan memetakan 58 kandidat KOL (15 prioritas).','Mengaudit 35 SKU dan memetakan 58 kandidat KOL (15 prioritas; bukan kerja sama).'),
+              ('Memproduksi sendiri 60 output kreatif untuk SILINDO, Think With Meida dan Podcast Citra Komunika.','Memproduksi sendiri 60 karya kreatif untuk SILINDO, Think With Meida dan Podcast Citra Komunika.'),
+              ('Berkolaborasi dengan 16 orang dalam administrasi, e-commerce dan produksi.','Berkolaborasi dengan 16 orang dalam administrasi, e-commerce dan produksi; bukan bawahan langsung.'),
+          ]:resume=once(resume,old,new)
+          work=pages['work.html']
+          for old,new in [
+              ('Karya profesional saya mencakup video AI, kampanye konten, dokumentasi acara dan materi komersial, serta eksplorasi film dan animasi pribadi.','Bukti karya profesional saya mencakup produksi kreatif, kampanye konten dan dokumentasi acara. Strategi serta sistem kerja disajikan terpisah dari eksplorasi film dan animasi pribadi.'),
+              ('<p>Produksi kreatif dan kontribusi untuk merek serta institusi.</p>','<p>Kontribusi profesional untuk merek dan institusi. Buka detail untuk melihat peran, tujuan dan batasan bukti.</p>'),
+              ('<p>Bukti ringkasan data sumber; dokumen internal dan identitas kreator tidak dipublikasikan.</p>','<p>Cuplikan bukti strategi, perencanaan dan alat kerja. Dokumen internal mentah serta identitas kreator tidak dipublikasikan.</p>'),
+              ('<h2>Proses di balik karya.</h2><p>Telusuri strategi, kontribusi dan hasil yang terdokumentasi.</p>','<h2>Strategi di balik karya.</h2><p>Untuk penilaian manajerial, telusuri kontribusi, hasil operasional dan sumber data pada studi kasus.</p>'),
+          ]:work=once(work,old,new)
+          contact=pages['contact.html']
+          for old,new in [
+              ('<h1>Mari terhubung.</h1>','<h1>Diskusikan kebutuhan tim Anda.</h1>'),
+              ('Saya terbuka untuk peluang di bidang manajemen, operasional bisnis, pemasaran digital, e-commerce, kepemimpinan kreatif dan produksi video berbantuan AI.','Saya terbuka untuk peluang manajerial, operasional bisnis, pemasaran digital dan e-commerce. Teknologi dan produksi kreatif menjadi kompetensi pendukung.'),
+              ('<h2>Bidang kolaborasi.</h2>','<h2>Fokus profesional.</h2>'),
+              ('<li>Strategi konten dan media sosial</li><li>Video AI dan produksi kreatif</li><li>Pemasaran digital dan e-commerce</li><li>Kepemimpinan dan operasional kreatif</li>','<li>Manajemen tim dan pengembangan kompetensi</li><li>Operasional bisnis dan koordinasi lintas fungsi</li><li>Pemasaran digital dan e-commerce</li><li>Teknologi dan produksi kreatif sebagai pendukung</li>'),
+              ('<h2>Kenali pekerjaan saya.</h2><p>Lihat karya, kontribusi dan hasil kerja yang terdokumentasi.</p>','<h2>Dokumen dan bukti pengalaman.</h2><p>Lihat resume untuk riwayat kerja dan CV, serta studi kasus untuk hasil dan konteks kontribusi.</p>'),
+              ('<div class="actions"><a class="btn" href="work.html">Jelajahi karya ↗</a>','<div class="actions"><a class="btn primary" href="resume.html">Lihat resume &amp; CV ↗</a><a class="btn" href="work.html">Jelajahi karya ↗</a>'),
+          ]:contact=once(contact,old,new)
+          css="""<style>
+          .ui-rc2 main{--review-ink:#263f43;--review-muted:#53666a;--review-accent:#37665d;--review-line:#dbe4dc;--review-surface:#fffdf9}
+          .ui-rc2 main :is(h1,h2,h3,h4){overflow-wrap:anywhere}
+          .ui-rc2 main :is(.btn,.gallery-view,.rc3-case-filter){min-height:44px;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+          .ui-rc2 main :is(.rr-actions,.contact-next .actions,.cta-links){display:flex;flex-wrap:wrap;gap:8px}
+          .ui-rc2 main :is(.rr-actions,.contact-next .actions,.cta-links) .btn{min-width:0;max-width:100%}
+          .ui-rc2 main :is(.rr-job,.gallery-card,.contact-methods article,.project-tile){min-width:0}
+          .ui-rc2 main :is(.rr-summary,.gallery-role,.contact-methods p){overflow-wrap:anywhere;line-height:1.6}
+          .ui-rc2 main :is(a,button,summary):focus-visible{outline:3px solid #a46b32;outline-offset:3px}
+          .ui-rc2 main .contact-methods article .btn{max-width:100%;text-align:center}
+          @media(max-width:480px){.ui-rc2 main :is(.rr-actions,.contact-next .actions,.cta-links)>.btn{flex:1 1 100%;justify-content:center}.ui-rc2 main .rr-job-heading{flex-wrap:wrap}.ui-rc2 main .rr-job-heading time{white-space:normal;overflow-wrap:anywhere}}
+          @media(prefers-reduced-motion:reduce){.ui-rc2 main *, .ui-rc2 main *::before,.ui-rc2 main *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+          </style>"""
+          updated=dict(pages);updated.update({'resume.html':resume,'work.html':work,'contact.html':contact})
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.ids=[];self.refs=[];self.controls=[];self.h1=0;self.main=0;self.images=[];self.downloads=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='h1':self.h1+=1
+                  if tag=='main':self.main+=1
+                  if 'id' in a:self.ids.append(a['id'])
+                  if tag=='img':self.images.append(a)
+                  if 'download' in a:self.downloads.append(a.get('href'))
+                  for k in ('href','src','poster','data-video'):
+                      if k in a:self.refs.append((tag,k,a[k]))
+                  for k in ('data-case','aria-controls'):
+                      if k in a:self.controls.append((tag,k,a[k]))
+          def parse(s):
+              a=Audit();a.feed(s);return a
+          parsed={}
+          for name,html in updated.items():
+              html=once(html,'3.15-homepage-review','3.15-consolidated-review')
+              html=once(html,'</head>',css+'</head>')
+              a,b=parse(pages[name]),parse(html)
+              assert Counter(a.ids)==Counter(b.ids) and len(b.ids)==len(set(b.ids)),name
+              assert Counter(a.controls)==Counter(b.controls),name
+              assert not Counter(a.refs)-Counter(b.refs),name
+              expected=Counter([('a','href','resume.html')]) if name=='contact.html' else Counter()
+              assert Counter(b.refs)-Counter(a.refs)==expected,name
+              assert b.h1==b.main==1 and 'content="noindex,nofollow" name="robots"' in html,name
+              assert all('alt' in i and i.get('width') and i.get('height') for i in b.images),name
+              parsed[name]=b
+              (root/name).write_text(html,encoding='utf-8')
+          count=0
+          for name,a in parsed.items():
+              for tag,k,h in a.refs:
+                  if k not in ('href','src','poster'):continue
+                  u=urlsplit(h)
+                  if u.scheme or u.netloc:continue
+                  target=root/unquote(u.path) if u.path else root/name
+                  assert target.is_file(),(name,h)
+                  if u.fragment and target.name in parsed:assert unquote(u.fragment) in parsed[target.name].ids,(name,h)
+                  count+=1
+          assert [(name,d) for name,a in parsed.items() for d in a.downloads]==[('resume.html','downloads/Dwi_Setyo_Utomo_Resume.pdf')]
+          assert all(sha256(p.read_bytes()).hexdigest()==h for p,h in preserved.items())
+          assert sum(p.is_file() for p in root.rglob('*'))==69
+          print('Phases 10-14 HTML passed: aligned resume, gallery evidence, recruitment contact, shared design and responsive refinements; all 69 paths preserved; local references checked:',count)
+          PYTHON
+      - name: V3.15 phase 10 - build and validate text-based CV
+        run: |
+          set -euo pipefail
+          pdftotext _site/downloads/Dwi_Setyo_Utomo_Resume.pdf /tmp/cv-old.txt
+          grep -qi 'DWI SETYO UTOMO' /tmp/cv-old.txt
+          python3 -m pip install --disable-pip-version-check weasyprint==68.0
+          python3 -m weasyprint ui-v314/cv-v315.html _site/downloads/Dwi_Setyo_Utomo_Resume.pdf
+          pdfinfo _site/downloads/Dwi_Setyo_Utomo_Resume.pdf | tee /tmp/cv-info.txt
+          grep -Eq '^Pages:[[:space:]]+1
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME"
+          export CHROME
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory _site >/tmp/portfolio-http.log 2>&1 &
+          SERVER=$!
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --remote-debugging-port=9222 --user-data-dir=/tmp/portfolio-v315-chrome about:blank >/tmp/portfolio-chrome.log 2>&1 &
+          BROWSER=$!
+          trap 'kill "$SERVER" "$BROWSER" 2>/dev/null || true' EXIT
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {setTimeout as sleep} from 'node:timers/promises';
+          let tabs;
+          for(let i=0;i<160;i++){
+            try{tabs=await (await fetch('http://127.0.0.1:9222/json/list')).json();if(tabs.length)break}catch{}
+            await sleep(250);
+          }
+          assert(tabs?.length,'Chromium unavailable after startup retries');
+          const tab=tabs.find(t=>t.type==='page');
+          const ws=new WebSocket(tab.webSocketDebuggerUrl);
+          await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
+          let id=0;const pending=new Map();
+          ws.addEventListener('message',e=>{const msg=JSON.parse(e.data);const p=pending.get(msg.id);if(p){pending.delete(msg.id);msg.error?p.reject(Error(JSON.stringify(msg.error))):p.resolve(msg.result)}});
+          async function cmd(method,params={}){return new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}))})}
+          await cmd('Page.enable');
+          await cmd('Runtime.enable');
+          for(const w of [320,390,768,1440]){
+            await cmd('Emulation.setDeviceMetricsOverride',{width:w,height:900,deviceScaleFactor:1,mobile:false});
+            await cmd('Page.navigate',{url:'http://127.0.0.1:8765/case-studies.html?viewport='+w+'#impact'});
+            let ready=false;
+            for(let i=0;i<60;i++){
+              const r=await cmd('Runtime.evaluate',{expression:"document.readyState==='complete' && location.search==='?viewport="+w+"' && !!document.querySelector('.exec-dashboard')",returnByValue:true});
+              if(r.result.value){ready=true;break}await sleep(150);
+            }
+            assert(ready,'page did not load '+w);
+            const r=await cmd('Runtime.evaluate',{returnByValue:true,expression:JSON.stringify("")&&"(()=>{const d=document.querySelector('.exec-dashboard'), g=d.querySelector('.exec-grid'), tiles=[...g.querySelectorAll('.exec-metric')], bars=[...g.querySelectorAll('.exec-fill')], target=document.querySelector('.exec-targets');return {viewport:innerWidth,cols:getComputedStyle(g).gridTemplateColumns.split(' ').length,overflow:d.scrollWidth>d.clientWidth+2,gridOverflow:g.scrollWidth>g.clientWidth+2,tiles:tiles.length,cardOverflow:tiles.some(e=>e.scrollWidth>e.clientWidth+2),targetOverflow:target.scrollWidth>target.clientWidth+2,barErrors:bars.map(e=>Math.abs(e.getBoundingClientRect().width-e.parentElement.getBoundingClientRect().width*Number(e.dataset.value)/Number(e.dataset.scale))),barCount:bars.length}})()"});
+            const v=r.result.value;assert(v,'layout evaluation failed');
+            assert.equal(v.viewport,w);assert.equal(v.tiles,4);assert.equal(v.barCount,8);
+            assert.equal(v.cols,w<=680?1:2);
+            assert(!v.overflow&&!v.gridOverflow&&!v.cardOverflow&&!v.targetOverflow,JSON.stringify(v));
+            assert(v.barErrors.every(x=>x<=1.2),JSON.stringify(v));
+            console.log('Dashboard viewport '+w+'px PASS: '+v.cols+' columns, no component overflow, proportional bar widths, target cards visible.');
+            const arch=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const ids=['riwayat-iklan','impact','evaluasi-interaksi','output-produksi','leadership','work','metodologi'],sections=ids.map(id=>document.getElementById(id)),nav=document.querySelector('.case-reading'),links=[...nav.querySelectorAll('a')],cards=[...document.querySelectorAll('#riwayat-iklan .business-case')];return {ordered:sections.every((s,i)=>i===0||!!(sections[i-1].compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING)),links:links.map(a=>a.getAttribute('href')),cols:getComputedStyle(nav.querySelector('.case-reading-grid')).gridTemplateColumns.split(' ').length,overflow:nav.scrollWidth>nav.clientWidth+2||links.some(a=>a.scrollWidth>a.clientWidth+2),cards:cards.length,disclosures:cards.every(a=>!!a.querySelector('.business-detail summary')),boost:document.getElementById('evaluasi-interaksi').innerText.includes('tanpa Boost Ads')}})()"});
+            const z=arch.result.value;assert(z,'architecture evaluation failed');
+            assert(z.ordered&&z.cards===4&&z.disclosures&&z.boost&&!z.overflow,JSON.stringify(z));
+            assert.deepEqual(z.links,['#riwayat-iklan','#impact','#evaluasi-interaksi','#output-produksi','#leadership','#work','#metodologi']);
+            assert.equal(z.cols,w<=420?1:w<=760?2:3);
+            console.log('Architecture viewport '+w+'px PASS: seven valid navigation anchors, section order, four case disclosures, Boost Ads context and no reading-map overflow.');
+            const lp=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const s=document.getElementById('leadership'), panels=[...s.querySelectorAll('.lm-panel')], scopes=[...s.querySelectorAll('.lm-scope-grid article')], actual=[...s.querySelectorAll('.lm-actual-grid article')], d=s.querySelector('details');d.open=true;const fw=[...s.querySelectorAll('.fw')];return {panels:panels.length,scopes:scopes.length,actual:actual.length,frameworks:fw.length,scopeCols:getComputedStyle(s.querySelector('.lm-scope-grid')).gridTemplateColumns.split(' ').length,actualCols:getComputedStyle(s.querySelector('.lm-actual-grid')).gridTemplateColumns.split(' ').length,overflow:[...panels,...scopes,...actual,...fw].some(e=>e.scrollWidth>e.clientWidth+2),frameworkVisible:fw.every(e=>e.getBoundingClientRect().height>0),labels:s.innerText.includes('PRAKTIK KERJA TERDOKUMENTASI')&&s.innerText.includes('RANCANGAN · EFEKTIVITAS BELUM DIUKUR')}})()"});
+            const q=lp.result.value;assert(q,'leadership evaluation failed');
+            assert(q.panels===3&&q.scopes===3&&q.actual===4&&q.frameworks===5&&q.frameworkVisible&&q.labels&&!q.overflow,JSON.stringify(q));
+            assert.equal(q.scopeCols,w<=520?1:w<=760?2:3);assert.equal(q.actualCols,w<=520?1:2);
+            console.log('Leadership viewport '+w+'px PASS: three scopes, four documented practices, five proposed frameworks visible, clear status separation and no component overflow.');
+            const op=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const s=document.getElementById('output-produksi'),g=s.querySelector('.op-grid'),panels=[...g.querySelectorAll('.op-panel')],stacks=[...g.querySelectorAll('.op-stack')],segments=[...g.querySelectorAll('.op-stack>span')];return {panels:panels.map(e=>e.dataset.op),stacks:stacks.length,cols:getComputedStyle(g).gridTemplateColumns.split(' ').length,overflow:[g,...panels,...g.querySelectorAll('.op-stat,.op-table')].some(e=>e.scrollWidth>e.clientWidth+2),errors:segments.map(e=>Math.abs(e.getBoundingClientRect().width-e.parentElement.getBoundingClientRect().width*Number(e.dataset.count)/Number(e.dataset.total))),tableRows:g.querySelectorAll('.op-table [role=row]').length,labels:s.innerText.includes('RENCANA · SNAPSHOT KALENDER')&&s.innerText.includes('RISET · BUKAN KERJA SAMA')&&s.innerText.includes('MONITORING · BUKAN SKOR PRODUKTIVITAS')}})()"});
+            const o=op.result.value;assert(o,'operational evaluation failed');
+            assert.deepEqual(o.panels,['plan','production','audit','kol','monitor']);
+            assert(o.stacks===5&&o.tableRows===4&&o.labels&&!o.overflow,JSON.stringify(o));
+            assert.equal(o.cols,w<=760?1:2);assert(o.errors.every(x=>x<=1.2),JSON.stringify(o));
+            console.log('Operational viewport '+w+'px PASS: five panels, five proportional breakdowns, inventory table, distinct measurement labels and no component overflow.');
+            const md=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const s=document.getElementById('metodologi'),d=s.querySelector('details'),g=s.querySelector('.md-grid'),groups=[...g.querySelectorAll('.md-group')];d.open=true;return {groups:groups.length,cols:getComputedStyle(g).gridTemplateColumns.split(' ').length,overflow:[d,g,...groups].some(e=>e.scrollWidth>e.clientWidth+2),visible:groups.every(e=>e.getBoundingClientRect().height>0),links:[...g.querySelectorAll('a')].every(a=>!!document.getElementById(a.hash.slice(1))),limits:s.innerText.includes('ROAS JC tidak tersedia')&&s.innerText.includes('bukan uji sebab-akibat')}})()"});
+            const m=md.result.value;assert(m,'methodology evaluation failed');
+            assert(m.groups===5&&m.visible&&m.links&&m.limits&&!m.overflow,JSON.stringify(m));
+            assert.equal(m.cols,w<=680?1:2);
+            console.log('Methodology viewport '+w+'px PASS: five readable groups, two valid source-section links, disclosure opens and no component overflow.');
+            await cmd('Page.navigate',{url:'http://127.0.0.1:8765/index.html?homeviewport='+w});
+            let loaded=false;
+            for(let i=0;i<60;i++){
+              const rr=await cmd('Runtime.evaluate',{expression:"document.readyState==='complete' && location.search==='?homeviewport="+w+"' && !!document.querySelector('.intro-actions')",returnByValue:true});
+              if(rr.result.value){loaded=true;break}await sleep(150);
+            }
+            assert(loaded,'homepage did not load '+w);
+            const hr=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const a=document.querySelector('.intro-actions'),links=[...a.querySelectorAll('a')],ids=['impact','business-impact','work-summary','selected-projects'],ss=ids.map(id=>document.getElementById(id));return {ctas:links.map(l=>l.getAttribute('href')),primary:a.querySelector('.primary').getAttribute('href'),order:ss.every((s,i)=>i===0||!!(ss[i-1].compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING)),skills:document.querySelectorAll('#business-impact .skills-v34 article').length,overflow:[a,...links,...document.querySelectorAll('#impact .key-results>div')].some(e=>e.scrollWidth>e.clientWidth+2),touch:links.every(l=>l.getBoundingClientRect().height>=44),profile:document.querySelector('.roleline').innerText.includes('Manajemen Tim')}})()"});
+            const h=hr.result.value;assert(h,'homepage evaluation failed');
+            assert.deepEqual(h.ctas,['case-studies.html','resume.html','work.html','contact.html']);
+            assert(h.primary==='case-studies.html'&&h.order&&h.skills===4&&!h.overflow&&h.touch&&h.profile,JSON.stringify(h));
+            console.log('Homepage viewport '+w+'px PASS: four recruiter CTAs, minimum touch size, executive reading order, four competencies and no tested component overflow.');
+            for(const page of ['resume.html','work.html','contact.html']){
+              await cmd('Page.navigate',{url:'http://127.0.0.1:8765/'+page+'?finalviewport='+w});
+              let loaded=false;
+              for(let i=0;i<80;i++){
+                const rr=await cmd('Runtime.evaluate',{expression:"document.readyState==='complete' && location.pathname.endsWith('/"+page+"') && location.search==='?finalviewport="+w+"'",returnByValue:true});
+                if(rr.result.value){loaded=true;break}await sleep(150);
+              }
+              assert(loaded,'page did not load '+page+' '+w);
+              const rr=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const main=document.querySelector('main');const items=[...main.querySelectorAll('.rr-job,.rr-actions,.gallery-card,.contact-methods article,.contact-next .actions')].filter(e=>e.getBoundingClientRect().width>0);return {viewport:innerWidth,overflow:items.some(e=>e.scrollWidth>e.clientWidth+2),docOverflow:document.documentElement.scrollWidth>innerWidth+2,headings:main.querySelectorAll('h1').length,nav:!!document.querySelector('#navlinks'),cta:[...main.querySelectorAll('a.btn')].filter(e=>e.getBoundingClientRect().height>0).every(e=>e.getBoundingClientRect().height>=44),resume:!!main.querySelector('a[download][href=\"downloads/Dwi_Setyo_Utomo_Resume.pdf\"]'),gallery:!!main.querySelector('.gallery-viewbar'),contact:!!main.querySelector('a[href^=\"mailto:\"]')&&!!main.querySelector('a[href=\"resume.html\"]')}})()"});
+              const k=rr.result.value;assert(k&&k.viewport===w&&k.headings===1&&k.nav&&!k.overflow&&!k.docOverflow&&k.cta,JSON.stringify(k));
+              assert(page==='resume.html'?k.resume:page==='work.html'?k.gallery:k.contact,JSON.stringify(k));
+              if(page==='work.html'){
+                const gg=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const a=document.querySelector('[data-gallery-view=strategy]'),b=document.querySelector('[data-gallery-view=all]');a.click();const filtered=document.getElementById('film').hidden&&!document.getElementById('bukti-tambahan').hidden&&document.getElementById('proyek-pribadi').hidden;b.click();return filtered&&!document.getElementById('film').hidden&&!document.getElementById('proyek-pribadi').hidden})()"});
+                assert(gg.result.value,'gallery filter failed');
+              }
+              if(page==='resume.html'){
+                const dd=await cmd('Runtime.evaluate',{returnByValue:true,expression:"(()=>{const d=document.querySelector('.rr-job details');d.open=true;const ok=d.querySelector('ul').getBoundingClientRect().height>0;d.open=false;return ok&&document.querySelectorAll('.rr-job').length===7})()"});
+                assert(dd.result.value,'resume history/disclosure failed');
+              }
+              console.log('Final QA '+page+' '+w+'px PASS: viewport, CTA, page structure and relevant interactions.');
+            }
+
+
+
+
+
+
+          }
+          ws.close();
+          NODE
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    if: github.repository == 'dwisetyoutomo/Portofolio-Staging' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy staging preview
+        id: deployment
+        uses: actions/deploy-pages@v4
+ /tmp/cv-info.txt
+          pdftotext _site/downloads/Dwi_Setyo_Utomo_Resume.pdf /tmp/cv-new.txt
+          pdftoppm -f 1 -l 1 -scale-to 1200 -png _site/downloads/Dwi_Setyo_Utomo_Resume.pdf /tmp/v315-cv
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          cv=' '.join(Path('/tmp/cv-new.txt').read_text().split())
+          resume=Path('_site/resume.html').read_text()
+          for marker in ['17 Agustus–17 November 2026','8 Juli–13 Agustus 2026','Desember 2025–Juni 2026','November 2024–November 2025','April–Oktober 2024','Mei 2014–Maret 2024','Maret 2012–April 2014','CV Cahaya Globalindo Utama','PT SILINDO','CV Nuansa Sukses Sejahtera','JC Sticker','TRC Salatiga','D1 Administrasi Perkantoran']:
+              assert marker in cv and marker in resume,marker
+          for marker in ['Manajemen Tim | Operasional Bisnis | Pemasaran Digital','60 karya kreatif','35 SKU','58 kandidat KOL','15 prioritas; bukan kerja sama','ROAS kampanye 6x (bukan laba)','16 orang','bukan bawahan langsung','10 anggota tim']:
+              assert marker in cv,marker
+          assert len(cv)>1800 and Path('/tmp/v315-cv-1.png').is_file()
+          assert len(list(Path('_site/downloads').glob('*.pdf')))==1
+          print('CV PASS: one A4 page, machine-readable text, seven career periods and core facts aligned. ATS compatibility not independently scored.')
+          PYTHON
+      - name: V3.15 phase 15 - JavaScript syntax and file integrity
+        run: |
+          set -euo pipefail
+          for script in _site/*.js; do node --check "$script"; done
+          test "$(find _site -type f | wc -l)" -eq 69
+          echo 'Technical static QA PASS'
+      - name: V3.15 phase 4–17 - responsive Chromium portfolio components test
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
