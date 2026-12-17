@@ -966,7 +966,7 @@ jobs:
           # rather than repeating exactly the same scope a second time.
           resume=pages['resume.html']
           resume=once(resume,'<li>Memimpin 6 anggota tim kreatif untuk Qaira, PEPiSUN dan Cabidut; mendukung produksi lintas brand Pepico dan Mixue Bringin.</li>','<li>Mendukung produksi lintas brand Pepico dan Mixue Bringin di luar cakupan tim langsung.</li>')
-          resume=once(resume,'<li>Meningkatkan frekuensi photoshoot dari 3 bulan sekali menjadi 2 minggu sekali (~6 kali); mengelola anggaran KOL Rp2 juta dan photoshoot Rp4 juta per kegiatan.</li>','<li>Mengelola anggaran KOL Rp2 juta dan photoshoot Rp4 juta per kegiatan. Rincian perubahan frekuensi tersedia pada <a class="inline-link" href="case-studies.html#cahaya">studi kasus CGU</a>.</li>')
+          resume=once(resume,'<li>Meningkatkan frekuensi photoshoot dari 3 bulan sekali menjadi 2 minggu sekali (~6 kali); mengelola anggaran KOL Rp2 juta dan photoshoot Rp4 juta per kegiatan.</li>','<li>Mengelola anggaran KOL Rp2 juta dan photoshoot Rp4 juta per kegiatan. Frekuensi photoshoot meningkat sekitar 6 kali; rincian periode tersedia pada <a class="inline-link" href="case-studies.html#cahaya">studi kasus CGU</a>.</li>')
           resume=once(resume,'<li>Mengembangkan dashboard PWA dan KOL Radar untuk Admin KOL; mengaudit 35 SKU dan memetakan 58 kandidat KOL (15 prioritas, bukan kerja sama).</li>','<li>Mengembangkan dashboard PWA dan KOL Radar untuk Admin KOL; pemetaan KOL merupakan riset, bukan kerja sama. Rincian audit dan riset tersedia pada <a class="inline-link" href="case-studies.html#output-produksi">hasil operasional</a>.</li>')
           resume=once(resume,'<li>Memproduksi sendiri 60 output kreatif untuk SILINDO, Think With Meida dan Podcast Citra Komunika; mengelola anggaran iklan Rp500 ribu/bulan.</li>','<li>Mengelola anggaran iklan Rp500 ribu/bulan untuk periode freelance.</li>')
           # Exact duplicate team collaboration bullet in Nuansa disclosure.
@@ -1020,7 +1020,7 @@ jobs:
                   assert target.is_file(),(name,h)
                   if u.fragment and target.name in parsed:assert unquote(u.fragment) in parsed[target.name].ids,(name,h)
           case=updated['case-studies.html']
-          for marker in ['17 Agustus','22 hari','30 hari','22 Agustus','1.800','4.800','81,8','160','0,41','1,23','1,56%','0,52%','+201,9%','66,5%','53,8%','15 file Agustus · 2 file September','52 slot','26 unggahan','15 prioritas utama','5 kerangka','39 entri kalender tim','23 Posted','2 Editing','1 Schedule','13 tanpa status','Rp25 juta','Rp60 juta','60 karya','14 kandidat','Periode awal','Periode pembanding','hasil uji belum tersedia']:
+          for marker in ['17 Agustus','22 hari','30 hari','22 Agustus','1.800','4.800','81,8','160','0,41','1,23','1,56%','0,52%','+201,9%','66,5%','53,8%','15 file Agustus · 2 file September','52 slot','26 unggahan','15 prioritas utama','5 kerangka','39 entri kalender tim','23 Posted','2 Editing','1 Schedule','13 tanpa status','Rp25 juta','Rp60 juta','60 karya','14 kandidat','Periode awal','Periode pembanding','Hasil aktual uji 30 hari belum tersedia']:
               assert marker.lower() in case.lower(),marker
           assert case.count('class="impact-bar-group"')==3
           assert case.count('id="impact"')==case.count('id="output-produksi"')==case.count('id="evaluasi-interaksi"')==1
